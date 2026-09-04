@@ -40,7 +40,6 @@ from retrieval import reranker
 from memory.long_term import LongTermMemory
 from memory.manager import MemoryManager
 from memory.short_term import ShortTermMemory
-from retrieval.fulltext_retriever import FullTextRetriever
 
 logger = logging.getLogger(__name__)
 app_graph = None
