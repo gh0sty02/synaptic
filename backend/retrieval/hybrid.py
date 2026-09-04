@@ -6,6 +6,7 @@ from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
 from pydantic import ConfigDict
 
+from retrieval.bm25_retriever import BM25Retriever
 from retrieval.fulltext_retriever import FullTextRetriever
 from retrieval.chunks_retriever import RETRIEVAL_TOP_K, ChunksRetriever
 from retrieval.reranker import rerank
@@ -27,7 +28,7 @@ class HybridRetriever(BaseRetriever):
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
     dense: ChunksRetriever
-    sparse: FullTextRetriever
+    sparse: FullTextRetriever | BM25Retriever
 
     top_n: int = RETRIEVAL_TOP_K
 

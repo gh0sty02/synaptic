@@ -1,3 +1,4 @@
+import os
 from typing import Any, NotRequired, TypedDict
 
 from langchain_core.documents import Document
@@ -11,9 +12,12 @@ from context.engineer import AGENT_BUDGET, fit_chunks
 from ingestion.stackoverflow_loader import CONN_STR
 from llm import main_llm, utility_llm
 from retrieval.bm25_retriever import BM25Retriever
+from retrieval.fulltext_retriever import FullTextRetriever
 from retrieval.chunks_retriever import ChunksRetriever
 from retrieval.hybrid import HybridRetriever
 from retrieval.hyde import generate_hypothetical_answer
+
+SPARSE_RETRIEVER = os.environ.get("SPARSE_RETRIEVER", "fulltext")  # "fulltext" | "bm25"
 
 
 class _RagPipelineState(TypedDict):
@@ -48,7 +52,11 @@ class RagChain:
             conn_str=CONN_STR,
             rerank=False,
         )
-        sparse = BM25Retriever(conn_str=CONN_STR)
+        sparse = (
+            BM25Retriever(conn_str=CONN_STR)
+            if SPARSE_RETRIEVER == "bm25"
+            else FullTextRetriever(conn_str=CONN_STR)
+        )
         self.retriever = HybridRetriever(dense=dense, sparse=sparse)
         self.prompt = self._build_prompt()
 
