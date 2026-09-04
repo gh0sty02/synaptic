@@ -64,6 +64,14 @@ CREATE INDEX IF NOT EXISTS idx_chunks_document_id
 CREATE INDEX IF NOT EXISTS idx_chunks_content_tsv
     ON chunks USING GIN (content_tsv);
 
+CREATE INDEX IF NOT EXISTS idx_chunks_bm25
+    ON chunks
+    USING bm25 (id, content)
+    WITH (
+        key_field = 'id',
+        text_fields = '{"content": {"tokenizer": {"type": "source_code"}}}'
+    );
+
 -- content_hash index is implicit from the UNIQUE constraint above
 
 -- HNSW index is managed by the ingestion script (dropped before bulk load,
