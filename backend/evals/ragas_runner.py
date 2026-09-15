@@ -33,6 +33,23 @@ from retrieval.chunks_retriever import ChunksRetriever
 
 REPORT_DIR = Path(__file__).resolve().parents[2] / "experiments"
 
+# "full" is the default 5-metric suite. "precision-recall" is the reduced pair
+# phase 3.6's Commit 4 uses for the fulltext-vs-bm25 comparison, to avoid paying
+# for Faithfulness/AnswerRelevancy/AnswerCorrectness judge calls twice over.
+_METRIC_SETS = {
+    "full": lambda: [
+        Faithfulness(),
+        AnswerRelevancy(),
+        LLMContextPrecisionWithoutReference(),
+        LLMContextRecall(),
+        AnswerCorrectness(),
+    ],
+    "precision-recall": lambda: [
+        LLMContextPrecisionWithoutReference(),
+        LLMContextRecall(),
+    ],
+}
+
 
 async def _run_pipeline(
     rag_chain: Runnable[_RagPipelineState, _RagPipelineState],
@@ -69,7 +86,7 @@ def _get_commit_hash() -> str:
     ).strip()
 
 
-async def main(sample_size: int, dense_only: bool) -> None:
+async def main(sample_size: int, dense_only: bool, metrics: str) -> None:
     builder = SODatasetBuilder(DATA_PATH, EVAL_IDS_PATH)
     questions = builder.eval_holdout_questions(STACKEXCHANGE_DIR)[:sample_size]
 
@@ -87,13 +104,7 @@ async def main(sample_size: int, dense_only: bool) -> None:
 
     result = evaluate(
         dataset,
-        metrics=[
-            Faithfulness(),
-            AnswerRelevancy(),
-            LLMContextPrecisionWithoutReference(),
-            LLMContextRecall(),
-            AnswerCorrectness(),
-        ],
+        metrics=_METRIC_SETS[metrics](),
         llm=LangchainLLMWrapper(judge_llm),
         embeddings=embeddings,
         run_config=RunConfig(max_workers=2, timeout=300),
@@ -111,6 +122,8 @@ async def main(sample_size: int, dense_only: bool) -> None:
                 "commit": _get_commit_hash(),
                 "sample_size": sample_size,
                 "hybrid_search_enabled": "false" if dense_only else "true",
+                "sparse_retriever": os.environ.get("SPARSE_RETRIEVER", "fulltext"),
+                "metrics": metrics,
                 "scores": result.to_pandas().mean(numeric_only=True).to_dict(),
             },
             indent=2,
@@ -132,5 +145,11 @@ if __name__ == "__main__":
         action="store_true",
         help="Bypass hybrid retrieval, use ChunksRetriever directly (dense-vs-hybrid comparison)",
     )
+    parser.add_argument(
+        "--metrics",
+        choices=list(_METRIC_SETS),
+        default="full",
+        help="Metric suite to run (default: full 5-metric suite)",
+    )
     args = parser.parse_args()
-    asyncio.run(main(args.sample_size, args.dense_only))
+    asyncio.run(main(args.sample_size, args.dense_only, args.metrics))
