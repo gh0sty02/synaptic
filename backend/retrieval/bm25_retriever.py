@@ -13,7 +13,12 @@ from pydantic import ConfigDict
 load_dotenv()
 
 BM25_TOP_K = int(os.environ.get("BM25_TOP_K", 20))
-BM25_MIN_SCORE = float(os.environ.get("BM25_MIN_SCORE", "0.0"))  # re-derived in Commit 4
+
+# Score distribution measured over 50 held-out questions (D-020): min 20.0, p10 21.6,
+# median 27.7, p90 41.9, max 56.1 across 670 scored docs - no near-zero degenerate
+# matches to cut, and no negative/irrelevant-match examples to calibrate a cutoff
+# against. 0.0 stays the validated default; raise only with real evidence a floor helps.
+BM25_MIN_SCORE = float(os.environ.get("BM25_MIN_SCORE", "0.0"))
 
 
 class BM25Retriever(BaseRetriever):

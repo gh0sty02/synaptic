@@ -17,7 +17,7 @@ from retrieval.chunks_retriever import ChunksRetriever
 from retrieval.hybrid import HybridRetriever
 from retrieval.hyde import generate_hypothetical_answer
 
-SPARSE_RETRIEVER = os.environ.get("SPARSE_RETRIEVER", "fulltext")  # "fulltext" | "bm25"
+SPARSE_RETRIEVER = os.environ.get("SPARSE_RETRIEVER", "bm25")  # "bm25" | "fulltext" (rollback, D-020)
 
 
 class _RagPipelineState(TypedDict):
