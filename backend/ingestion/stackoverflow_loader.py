@@ -21,9 +21,8 @@ from ingestion.stackoverflow_data_builder import (
     DocumentMetadata,
     SODatasetBuilder,
 )
-from retrieval.tokenize import tokenize
 
-load_dotenv(override=True)
+load_dotenv()
 
 warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
 
@@ -70,7 +69,6 @@ class IngestionPipeline:
         "chunk_index",
         "content",
         "content_hash",
-        "content_pretokenized",
         "embedding",
         "embedding_model",
         "embedding_version",
@@ -348,7 +346,7 @@ class IngestionPipeline:
                     batch_slice = slice(start, start + self.chunk_size)
                     with cur.copy(
                         "COPY chunks (document_id, chunk_index, content, content_hash, "
-                        "content_pretokenized, embedding, embedding_model, embedding_version) FROM STDIN"
+                        "embedding, embedding_model, embedding_version) FROM STDIN"
                     ) as copy:
                         for text, vector, meta in zip(
                             texts[batch_slice],
@@ -362,7 +360,6 @@ class IngestionPipeline:
                                     0,
                                     text,
                                     meta["content_hash"],
-                                    " ".join(tokenize(text)),
                                     str(vector),
                                     self.embedding_model,
                                     self.embedding_version,

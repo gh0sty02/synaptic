@@ -3,10 +3,12 @@ import asyncio
 import json
 import os
 import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 from datasets import Dataset
+from langchain_core.globals import set_llm_cache
 from langchain_core.runnables import Runnable
 from langchain_huggingface import HuggingFaceEmbeddings
 from ragas import evaluate
@@ -21,6 +23,7 @@ from ragas.metrics import (
 from ragas.run_config import RunConfig
 
 from chain.rag_chain import RagChain, _RagPipelineState
+from evals.llm_cache import CACHE_PATH, CompleteOnlyCache
 from ingestion.stackoverflow_data_builder import (
     DATA_PATH,
     EVAL_IDS_PATH,
@@ -28,14 +31,22 @@ from ingestion.stackoverflow_data_builder import (
     SODatasetBuilder,
 )
 from ingestion.stackoverflow_loader import CONN_STR
-from llm import judge_llm
-from retrieval.chunks_retriever import ChunksRetriever
+from llm import judge_llm, low_reasoning, main_llm
+from retrieval.bm25_retriever import BM25_MIN_SCORE, BM25_TOP_K
+from retrieval.chunks_retriever import (
+    RETRIEVAL_SCORE_CUTOFF,
+    RETRIEVAL_TOP_K,
+    ChunksRetriever,
+)
+from retrieval.reranker import RERANK_SCORE_CUTOFF
 
 REPORT_DIR = Path(__file__).resolve().parents[2] / "experiments"
+# questions scored first, so a broken endpoint/model fails before the full spend
+CANARY_SIZE = 2
+ANSWER_ATTEMPTS = 3
 
-# "full" is the default 5-metric suite. "precision-recall" is the reduced pair
-# phase 3.6's Commit 4 uses for the fulltext-vs-bm25 comparison, to avoid paying
-# for Faithfulness/AnswerRelevancy/AnswerCorrectness judge calls twice over.
+# "full" is the default 5-metric suite. "precision-recall" is the reduced retrieval
+# pair, for comparisons that do not need to pay for the answer-quality judge calls.
 _METRIC_SETS = {
     "full": lambda: [
         Faithfulness(),
@@ -58,7 +69,13 @@ async def _run_pipeline(
     rows: list[dict[str, str | list[str]]] = []
 
     for q in questions:
-        result = await rag_chain.ainvoke({"question": q["title"], "memory_context": ""})
+        for attempt in range(1, ANSWER_ATTEMPTS + 1):
+            result = await rag_chain.ainvoke(
+                {"question": q["title"], "memory_context": ""}
+            )
+            if result.get("answer", "").strip():
+                break
+            print(f"Empty answer (attempt {attempt}/{ANSWER_ATTEMPTS}): {q['title']}")
 
         rows.append(
             {
@@ -74,6 +91,12 @@ async def _run_pipeline(
     return rows
 
 
+def _check_answers(rows: list[dict[str, str | list[str]]]) -> None:
+    empty = sum(not str(r["response"]).strip() for r in rows)
+    if empty:
+        sys.exit(f"INVALID RUN: {empty} empty answers from LLM_MODEL")
+
+
 """
 
 get the git commit hash so the eval report can be correlated with the changes during which the eval ran. each eval result will be different as new changes are added and may or may not improve the eval output
@@ -86,9 +109,19 @@ def _get_commit_hash() -> str:
     ).strip()
 
 
-async def main(sample_size: int, dense_only: bool, metrics: str) -> None:
+async def main(
+    sample_size: int, dense_only: bool, metrics: str, use_cache: bool = True
+) -> None:
+    if use_cache:
+        CACHE_PATH.parent.mkdir(exist_ok=True)
+        set_llm_cache(CompleteOnlyCache(database_path=str(CACHE_PATH)))
+
     builder = SODatasetBuilder(DATA_PATH, EVAL_IDS_PATH)
     questions = builder.eval_holdout_questions(STACKEXCHANGE_DIR)[:sample_size]
+
+    # reasoning can use up the whole output cap and leave the answer empty.
+    # Changes this process only, the app keeps the model default.
+    main_llm.extra_body = low_reasoning(os.environ["LLM_BASE_URL"])
 
     embeddings = HuggingFaceEmbeddings(model=os.environ["EMBEDDING_MODEL"])
     rag_chain_builder = RagChain(embeddings)
@@ -98,17 +131,31 @@ async def main(sample_size: int, dense_only: bool, metrics: str) -> None:
         )
     rag_chain = rag_chain_builder.build()
 
-    rows = await _run_pipeline(rag_chain=rag_chain, questions=questions)
+    metric_set = _METRIC_SETS[metrics]()
 
-    dataset = Dataset.from_list(rows)
+    def score(rows: list[dict[str, str | list[str]]], raise_exceptions: bool):
+        return evaluate(
+            Dataset.from_list(rows),
+            metrics=metric_set,
+            llm=LangchainLLMWrapper(judge_llm),
+            embeddings=embeddings,
+            run_config=RunConfig(max_workers=2, timeout=300),
+            raise_exceptions=raise_exceptions,
+        )
 
-    result = evaluate(
-        dataset,
-        metrics=_METRIC_SETS[metrics](),
-        llm=LangchainLLMWrapper(judge_llm),
-        embeddings=embeddings,
-        run_config=RunConfig(max_workers=2, timeout=300),
+    canary = await _run_pipeline(rag_chain=rag_chain, questions=questions[:CANARY_SIZE])
+    _check_answers(canary)
+    score(canary, raise_exceptions=True)
+
+    rows = canary + await _run_pipeline(
+        rag_chain=rag_chain, questions=questions[CANARY_SIZE:]
     )
+    _check_answers(rows)
+
+    frame = score(rows, raise_exceptions=False).to_pandas()
+    # mean() skips NaN, so a failed judge call would otherwise vanish from the score
+    failed = {m.name: int(frame[m.name].isna().sum()) for m in metric_set}
+    valid = not any(failed.values())
 
     REPORT_DIR.mkdir(exist_ok=True)
 
@@ -119,17 +166,36 @@ async def main(sample_size: int, dense_only: bool, metrics: str) -> None:
     report_path.write_text(
         json.dumps(
             {
+                "valid": valid,
+                "failed_scores": failed,
                 "commit": _get_commit_hash(),
-                "sample_size": sample_size,
+                "sample_size": len(rows),
+                "zero_context_questions": sum(
+                    not r["retrieved_contexts"] for r in rows
+                ),
                 "hybrid_search_enabled": "false" if dense_only else "true",
-                "sparse_retriever": os.environ.get("SPARSE_RETRIEVER", "fulltext"),
+                "sparse_retriever": "none" if dense_only else "bm25",
                 "metrics": metrics,
-                "scores": result.to_pandas().mean(numeric_only=True).to_dict(),
+                "llm_cache": use_cache,
+                "llm_model": os.environ["LLM_MODEL"],
+                "eval_model": os.environ["EVAL_MODEL"],
+                "answer_extra_body": main_llm.extra_body,
+                "eval_extra_body": judge_llm.extra_body,
+                "retrieval": {
+                    "top_k": RETRIEVAL_TOP_K,
+                    "dense_score_cutoff": RETRIEVAL_SCORE_CUTOFF,
+                    "rerank_score_cutoff": RERANK_SCORE_CUTOFF,
+                    "bm25_top_k": BM25_TOP_K,
+                    "bm25_min_score": BM25_MIN_SCORE,
+                },
+                "scores": frame.mean(numeric_only=True).to_dict(),
             },
             indent=2,
         )
     )
     print(f"Wrote {report_path}")
+    if not valid:
+        sys.exit(f"INVALID RUN: judge calls failed, do not compare scores: {failed}")
 
 
 if __name__ == "__main__":
@@ -151,5 +217,12 @@ if __name__ == "__main__":
         default="full",
         help="Metric suite to run (default: full 5-metric suite)",
     )
+    parser.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="Ignore cached LLM replies and pay for a fresh sample",
+    )
     args = parser.parse_args()
-    asyncio.run(main(args.sample_size, args.dense_only, args.metrics))
+    asyncio.run(
+        main(args.sample_size, args.dense_only, args.metrics, not args.no_cache)
+    )

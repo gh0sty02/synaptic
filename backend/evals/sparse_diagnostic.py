@@ -19,11 +19,10 @@ from ingestion.stackoverflow_data_builder import (
 from ingestion.stackoverflow_loader import CONN_STR, EMBEDDING_MODEL
 from retrieval.bm25_retriever import BM25Retriever
 from retrieval.chunks_retriever import ChunksRetriever
-from retrieval.fulltext_retriever import FullTextRetriever
 
 REPORT_DIR = Path(__file__).resolve().parents[2] / "experiments"
 
-ARMS = {"fulltext": FullTextRetriever, "bm25": BM25Retriever}
+ARMS = {"bm25": BM25Retriever}
 
 
 def _get_commit_hash() -> str:
@@ -98,12 +97,11 @@ async def main(sample_size: int) -> None:
     )
 
     print(f"Wrote {report_path}\n")
-    header = f"{'metric':<28} {'fulltext':>12} {'bm25':>12}"
+    header = f"{'metric':<28}" + "".join(f" {name:>12}" for name in ARMS)
     print(header)
     print("-" * len(header))
-    for key in results["fulltext"]:
-        a, b = results["fulltext"][key], results["bm25"][key]
-        print(f"{key:<28} {a:>12.4f} {b:>12.4f}")
+    for key in next(iter(results.values())):
+        print(f"{key:<28}" + "".join(f" {results[n][key]:>12.4f}" for n in ARMS))
 
 
 if __name__ == "__main__":

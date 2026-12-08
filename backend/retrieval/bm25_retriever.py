@@ -14,23 +14,19 @@ load_dotenv()
 
 BM25_TOP_K = int(os.environ.get("BM25_TOP_K", 20))
 
-# Score distribution measured over 50 held-out questions (D-020): min 20.0, p10 21.6,
-# median 27.7, p90 41.9, max 56.1 across 670 scored docs - no near-zero degenerate
-# matches to cut, and no negative/irrelevant-match examples to calibrate a cutoff
-# against. 0.0 stays the validated default; raise only with real evidence a floor helps.
-BM25_MIN_SCORE = float(os.environ.get("BM25_MIN_SCORE", "0.0"))
+# Results scoring at or below this are dropped. BM25 scores depend on the query, and a
+# high floor removes every result for short queries. The reranker filters relevance.
+BM25_MIN_SCORE = float(os.environ.get("BM25_MIN_SCORE", "0"))
 
 
 class BM25Retriever(BaseRetriever):
     """
     Sparse retrieval via pg_search's BM25 index, scored with paradedb.score().
 
-    Async only - mirrors FullTextRetriever's contract so HybridRetriever can hold
-    either. No in-process index: every query hits the shared BM25 index.
+    Async only. No in-process index: every query hits the shared BM25 index.
 
-    No tokenize() call. The index uses pg_search's source_code tokenizer, which
-    splits camelCase and snake_case natively, so pre-tokenizing the query here
-    would process it twice.
+    The query is passed as raw text. The index uses pg_search's source_code
+    tokenizer, which splits camelCase and snake_case natively.
     """
 
     model_config = ConfigDict(arbitrary_types_allowed=True)

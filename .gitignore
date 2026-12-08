@@ -15,3 +15,5 @@ node-compile-cache/
 docs/
 .codex/
 data/
+
+.eval_cache/

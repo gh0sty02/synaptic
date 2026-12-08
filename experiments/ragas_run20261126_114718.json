@@ -1,0 +1,37 @@
+{
+  "valid": true,
+  "failed_scores": {
+    "llm_context_precision_without_reference": 0,
+    "context_recall": 0
+  },
+  "commit": "bec1de9",
+  "sample_size": 50,
+  "zero_context_questions": 9,
+  "hybrid_search_enabled": "true",
+  "sparse_retriever": "fulltext",
+  "metrics": "precision-recall",
+  "llm_cache": true,
+  "llm_model": "z-ai/glm-5.3-flash",
+  "eval_model": "z-ai/glm-5.3-flash",
+  "answer_extra_body": {
+    "reasoning": {
+      "effort": "low"
+    }
+  },
+  "eval_extra_body": {
+    "reasoning": {
+      "effort": "low"
+    }
+  },
+  "retrieval": {
+    "top_k": 3,
+    "dense_score_cutoff": 0.35,
+    "rerank_score_cutoff": 0.0,
+    "bm25_top_k": 20,
+    "bm25_min_score": 20.0
+  },
+  "scores": {
+    "llm_context_precision_without_reference": 0.45166666663274996,
+    "context_recall": 0.08396666666666666
+  }
+}

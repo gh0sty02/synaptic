@@ -53,7 +53,7 @@ All agents call the same model through one OpenAI-compatible endpoint (`LLM_MODE
 | Embeddings          | nomic-embed-text-v1.5 via `langchain-huggingface` (local)                      |
 | Vector DB           | pgvector on PostgreSQL (HNSW index, cosine similarity)                         |
 | Dense retrieval     | pgvector cosine search (`retrieval/chunks_retriever.py`)                       |
-| Sparse retrieval    | rank-bm25, in-memory, rebuilt on app startup (`retrieval/bm25_retriever.py`)   |
+| Sparse retrieval    | BM25 inside Postgres via the ParadeDB `pg_search` extension (`retrieval/bm25_retriever.py`) |
 | Hybrid fusion       | Dense + BM25 candidate union, cross-encoder reranked (`retrieval/hybrid.py`)   |
 | Query expansion     | HyDE — hypothetical document embedding (`retrieval/hyde.py`), gated by `use_hyde` |
 | Reranker            | cross-encoder/ms-marco-MiniLM-L-6-v2 (sentence-transformers)                   |
@@ -202,7 +202,7 @@ synaptic/
 │   ├── chain/                    # RAG chain (condensation → HyDE → retrieve → generate)
 │   ├── context/                  # Per-agent token budgets + LLMLingua compression
 │   ├── memory/                   # Short-term (Redis) + long-term (pgvector)
-│   ├── retrieval/                # Dense, BM25, hybrid fusion, cross-encoder reranker, HyDE
+│   ├── retrieval/                # Dense, BM25 sparse, hybrid fusion, cross-encoder reranker, HyDE
 │   ├── ingestion/                # Kaggle + StackExchange adapters, shared dataset builder
 │   ├── evals/                    # RAGAS eval runner
 │   └── db/                       # schema.sql
@@ -225,6 +225,7 @@ synaptic/
 | 3     | Context engineering, hybrid search (BM25 + RRF), HyDE, RAGAS evals | Core done — Langfuse budget-decision logging and reference-based RAGAS metrics remain |
 | 3.1   | Answer-grounded Stack Overflow dataset (Kaggle + StackExchange)    | Mostly done — `ragas_runner.py` reference metrics remain |
 | 3.2   | Conversation history — listable, resumable past sessions           | Not started                 |
+| 3.6   | Real BM25 scoring via `pg_search`, replacing `tsvector`            | Done |
 | 4     | Guardrail classifier — input injection/jailbreak/off-topic + output streaming check | Planned, implementation-ready |
 | 4.5   | Metadata filters, tool use, KV/prompt cache, API fixes              | Deferred until Phase 4 ships |
 | 5     | Full Langfuse observability, memory depth, UI polish (citations, latency) | Partially done         |
