@@ -19,6 +19,7 @@ openai>=1.0.0                  # OpenAI-compatible client for Unsloth Studio API
 
 # ── Database ──────────────────────────────────────────────────────────────────
 psycopg[binary]>=3.2.0         # async PostgreSQL driver (psycopg3)
+asyncpg>=0.29.0                # connection pool for session memory in main.py
 pgvector>=0.3.0                # pgvector Python type support
 sqlalchemy>=2.0.0
 
@@ -57,6 +58,3 @@ PyGithub>=2.3.0                # backend/tools/github_tool.py
 
 # ── Utilities ─────────────────────────────────────────────────────────────────
 tqdm>=4.66.0
-
-# ── Dev / Linting ─────────────────────────────────────────────────────────────
-ruff>=0.8.0

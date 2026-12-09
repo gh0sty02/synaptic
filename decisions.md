@@ -1346,3 +1346,33 @@ Three tests check the compose value, the variable the route reads, and that the 
 The three tests pass, `tsc --noEmit` reports no errors, and ESLint is clean on the two changed frontend files.
 The compose stack and a real chat through the proxy were not run.
 The Next.js upgrade, `next.config.ts`, `package.json` and lockfile changes in the working tree are not part of this slice.
+
+
+## D-035: Pin the tested dependency versions in lock files
+
+- Date: 2026-12-10.
+- Status: Accepted. Implemented on a feature branch, pending merge.
+- Scope: `backend/requirements.txt`, `backend/requirements-dev.txt` (new), `backend/requirements.lock.txt` (new), `backend/requirements-dev.lock.txt` (new), `backend/scripts/write_lock_files.py` (new), `backend/Dockerfile`, `.github/workflows/ci.yml`, `Makefile`, `README.md`, `backend/tests/test_requirements.py` (new).
+- Evidence: `requirements.txt` used open ranges such as `fastapi>=0.115.0`, so a fresh install could pick versions nobody had tested. `asyncpg` was imported in `main.py` but not declared. `pytest` was not declared at all, and `ruff` sat in the runtime file.
+- Comprehension gate: waived by the user for this infrastructure slice.
+
+### Decision
+
+`requirements.txt` stays the list of packages Synaptic uses directly, now including `asyncpg`.
+A new `requirements-dev.txt` adds `pytest`, `ruff`, `pyyaml` and `packaging`.
+`write_lock_files.py` reads the installed environment where the tests pass and writes exact pins: `requirements.lock.txt` for the app and `requirements-dev.lock.txt` for the extras.
+The Docker image installs the runtime pins, and CI installs the dev pins.
+The GPU support packages (`nvidia-*`, `triton`) are not pinned, so a CPU-only machine does not download them. pip adds them when torch is installed from PyPI.
+CI installs the CPU build of torch at the exact version in the lock file, then installs the rest.
+Three tests check that every declared package has a pin that its version range allows, and that every pin is exact.
+
+### Alternatives considered
+
+- `pip-tools` or `uv` would resolve the pins without an installed environment, but they add a tool and may choose versions that were never run here.
+- Pinning everything in `requirements.txt` was rejected, because it mixes what we use with what those packages need.
+
+### Verification
+
+The three new tests pass and `ruff check backend` is clean.
+The pins match the environment the 23 backend tests ran in.
+A clean install from the pins was not run locally. CI is the first run of that install.

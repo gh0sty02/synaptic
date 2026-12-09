@@ -37,6 +37,13 @@ Status: implemented on a feature branch, pending merge. Files: `docker-compose.y
 - The `redis_url` test fixture uses `TEST_REDIS_URL` when set, otherwise starts its own `redis-server` on a free port, and skips with a reason when neither exists.
 - The tests check the compose image major version, the JSON and Search commands, and a checkpoint write and read.
 
+### Pinned dependencies (D-035)
+
+Status: implemented on a feature branch, pending merge. Files: `backend/requirements.txt`, `backend/requirements-dev.txt` (new), `backend/requirements.lock.txt` (new), `backend/requirements-dev.lock.txt` (new), `backend/scripts/write_lock_files.py` (new), `backend/Dockerfile`, `.github/workflows/ci.yml`, `Makefile`, `backend/tests/test_requirements.py` (new).
+
+- `make lock` rewrites both lock files from the installed packages.
+- The Docker build installs `requirements.lock.txt`. CI installs the CPU torch version named in that file, then `requirements-dev.lock.txt`.
+
 ### Frontend chat proxy (D-034)
 
 Status: implemented on a feature branch, pending merge. Files: `frontend/app/api/chat/route.ts` (new), `frontend/components/ui/chat-container.tsx`, `docker-compose.yml`, `backend/tests/test_frontend_address.py` (new).

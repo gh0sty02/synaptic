@@ -84,8 +84,10 @@ git clone https://github.com/gh0sty02/synaptic.git
 cd synaptic
 python -m venv .venv
 source .venv/bin/activate
-pip install -r backend/requirements.txt
+pip install -r backend/requirements-dev.lock.txt
 ```
+
+The `.lock.txt` files pin the exact versions the tests ran with. `requirements.txt` lists the packages Synaptic uses directly. After changing it, run `make lock` inside the activated environment to refresh the pins.
 
 ### 2. Configure environment
 
