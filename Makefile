@@ -1,4 +1,4 @@
-.PHONY: dev infra backend frontend up down ingest serve lint lint-fix
+.PHONY: dev infra backend frontend up down ingest serve lint lint-fix lock
 
 dev: up
 
@@ -49,6 +49,10 @@ lint:
 # Lint and auto-fix what ruff can fix
 lint-fix:
 	cd backend && ../.venv/bin/ruff check --fix .
+
+# Rewrite the pinned requirement files from the installed packages
+lock:
+	.venv/bin/python backend/scripts/write_lock_files.py
 
 # Run the RAGAS eval suite against the held-out StackOverflow question set.
 # Override sample size: make eval SAMPLE_SIZE=1000
