@@ -65,30 +65,31 @@ _METRIC_SETS = {
 async def _run_pipeline(
     rag_chain: Runnable[_RagPipelineState, _RagPipelineState],
     questions: list[dict[str, str]],
+    concurrency: int,
 ) -> list[dict[str, str | list[str]]]:
-    rows: list[dict[str, str | list[str]]] = []
+    semaphore = asyncio.Semaphore(concurrency)
 
-    for q in questions:
-        for attempt in range(1, ANSWER_ATTEMPTS + 1):
-            result = await rag_chain.ainvoke(
-                {"question": q["title"], "memory_context": ""}
-            )
-            if result.get("answer", "").strip():
-                break
-            print(f"Empty answer (attempt {attempt}/{ANSWER_ATTEMPTS}): {q['title']}")
+    async def _run_one(q: dict[str, str]) -> dict[str, str | list[str]]:
+        async with semaphore:
+            for attempt in range(1, ANSWER_ATTEMPTS + 1):
+                result = await rag_chain.ainvoke(
+                    {"question": q["title"], "memory_context": ""}
+                )
+                if result.get("answer", "").strip():
+                    break
+                print(
+                    f"Empty answer (attempt {attempt}/{ANSWER_ATTEMPTS}): {q['title']}"
+                )
+        return {
+            "user_input": q["title"],
+            "response": result.get("answer", ""),
+            "retrieved_contexts": [
+                doc.page_content for doc in result.get("source_documents", [])
+            ],
+            "reference": q["answer"],
+        }
 
-        rows.append(
-            {
-                "user_input": q["title"],
-                "response": result.get("answer", ""),
-                "retrieved_contexts": [
-                    doc.page_content for doc in result.get("source_documents", [])
-                ],
-                "reference": q["answer"],
-            }
-        )
-
-    return rows
+    return list(await asyncio.gather(*(_run_one(q) for q in questions)))
 
 
 def _check_answers(rows: list[dict[str, str | list[str]]]) -> None:
@@ -110,7 +111,12 @@ def _get_commit_hash() -> str:
 
 
 async def main(
-    sample_size: int, dense_only: bool, metrics: str, use_cache: bool = True
+    sample_size: int,
+    dense_only: bool,
+    metrics: str,
+    workers: int,
+    pipeline_concurrency: int,
+    use_cache: bool = True,
 ) -> None:
     if use_cache:
         CACHE_PATH.parent.mkdir(exist_ok=True)
@@ -139,16 +145,22 @@ async def main(
             metrics=metric_set,
             llm=LangchainLLMWrapper(judge_llm),
             embeddings=embeddings,
-            run_config=RunConfig(max_workers=2, timeout=300),
+            run_config=RunConfig(max_workers=workers, timeout=300),
             raise_exceptions=raise_exceptions,
         )
 
-    canary = await _run_pipeline(rag_chain=rag_chain, questions=questions[:CANARY_SIZE])
+    canary = await _run_pipeline(
+        rag_chain=rag_chain,
+        questions=questions[:CANARY_SIZE],
+        concurrency=pipeline_concurrency,
+    )
     _check_answers(canary)
     score(canary, raise_exceptions=True)
 
     rows = canary + await _run_pipeline(
-        rag_chain=rag_chain, questions=questions[CANARY_SIZE:]
+        rag_chain=rag_chain,
+        questions=questions[CANARY_SIZE:],
+        concurrency=pipeline_concurrency,
     )
     _check_answers(rows)
 
@@ -222,7 +234,26 @@ if __name__ == "__main__":
         action="store_true",
         help="Ignore cached LLM replies and pay for a fresh sample",
     )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=2,
+        help="Concurrent judge model calls while scoring (default 2). Raise it slowly and watch for rate-limit errors.",
+    )
+    parser.add_argument(
+        "--pipeline-concurrency",
+        type=int,
+        default=5,
+        help="Concurrent questions while building the eval dataset (default 5).",
+    )
     args = parser.parse_args()
     asyncio.run(
-        main(args.sample_size, args.dense_only, args.metrics, not args.no_cache)
+        main(
+            args.sample_size,
+            args.dense_only,
+            args.metrics,
+            args.workers,
+            args.pipeline_concurrency,
+            not args.no_cache,
+        )
     )
