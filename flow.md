@@ -19,6 +19,14 @@ Historical phase prose does not override present code.
 
 ## Active Change
 
+### Package A, Redis: JSON and Search (D-033)
+
+Status: implemented on a feature branch, pending merge. Files: `docker-compose.yml`, `.github/workflows/ci.yml`, `backend/tests/conftest.py` (new), `backend/tests/test_redis.py` (new).
+
+- The compose `redis` service uses `redis:8.4.0` instead of `redis:7-alpine`.
+- The `redis_url` test fixture uses `TEST_REDIS_URL` when set, otherwise starts its own `redis-server` on a free port, and skips with a reason when neither exists.
+- The tests check the compose image major version, the JSON and Search commands, and a checkpoint write and read.
+
 ### Phase 3.6: remove the tsvector rollback path (D-031)
 
 Status: complete. Merged to main on 2026-12-09 and the migration applied to the live database.
