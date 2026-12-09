@@ -1,9 +1,7 @@
 import logging
 from typing import Any
 
-
 from langfuse import get_client, observe
-
 
 from agents.state import SynapticState
 from guardrails.classifier import GuardrailVerdict, guardrail_classifier

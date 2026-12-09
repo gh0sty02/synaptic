@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from typing import Any
 
-
 from langchain_core.documents import Document
+
 from context.budgets import AGENT_BUDGET, ENCODING
 from context.optimiser import Optimiser
 

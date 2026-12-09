@@ -10,6 +10,7 @@ from langchain_core.retrievers import BaseRetriever
 from langchain_huggingface import HuggingFaceEmbeddings
 from pgvector.psycopg import register_vector, register_vector_async
 from pydantic import ConfigDict
+
 from retrieval.reranker import rerank
 
 load_dotenv()

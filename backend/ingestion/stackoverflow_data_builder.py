@@ -2,9 +2,9 @@ import hashlib
 import logging
 import random
 import warnings
+from itertools import chain
 from pathlib import Path
 from typing import TypedDict
-from itertools import chain
 
 import pandas as pd
 from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
