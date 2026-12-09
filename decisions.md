@@ -632,6 +632,16 @@ Extend `BEHAVIORAL_GUARDRAILS`' existing "different technology or context" rule 
 
 Direct replay of `Orchestrator.merge` against the exact repro chunk, with the shipped guardrail text, still produced the `LinkedList` answer with a citation. Retested with a stronger worded version (explicit worked example matching this exact case) at both temperature 1.0 and 0.2 — same failure both times. The guardrail line as implemented does not reliably prevent the failure mode it was written for; it remains in the prompt (harmless, may help on less contested cases) but must not be treated as a fix. Investigated per-document and batched LLM-classifier gates as a runtime alternative (see session transcript); found unreliable at batch sizes beyond ~3 documents and, per web/prior-art research (Corrective RAG, LangChain `EmbeddingsFilter`/`LLMChainFilter` docs), not how production RAG systems solve this regardless — real fix is calibrating `RERANK_SCORE_CUTOFF` with actual evaluation evidence, tracked as D-019.
 
+All of the above testing used `LLM_MODEL=codestral-2508` for `main_llm`/`utility_llm`. That qualifier was missing from this addendum originally and made the finding read as "the guardrail line doesn't work," full stop, which is now known to be wrong.
+
+### Addendum 2 (2026-08-19): confirmed model-dependent, not a dead approach
+
+`.env`'s `LLM_MODEL` changed to `stealth/ox-alpha` (unrelated to this investigation). Same prompt, same chunk, same `Orchestrator.merge` replay used to establish the failure above, rerun with no other change: correctly identified the `LinkedList` doc as structurally mismatched, refused to cite it, explained why, and produced a clearly-labeled general-knowledge fallback answer instead. 1/1 controlled replay, consistent with a real production transcript across three consecutive turns (Python/React/Java) the user supplied independently.
+
+Conclusion: the guardrail line was the correct fix in D-017. It was insufficient specifically against `codestral-2508`'s instruction-following under competing pressure (plausible-looking code in context vs. an instruction to abstain), not insufficient as an approach. `stealth/ox-alpha` follows it correctly. This does not retroactively change D-019 (retrieval-mechanics, model-independent) or the open corpus gap (still no Java `List`/array-reversal document ingested) — it changes how gracefully the system degrades when that gap gets hit, from confidently wrong to correctly labeled and hedged.
+
+Practical effect: the per-document/batched LLM-classifier gate and the dense-similarity/gap signal (both investigated after this addendum's original failure, both found unreliable independently, see D-019's addendum) may have been solving a problem that a capable-enough generation model already handles at the prompt level. Neither is needed right now on the current model. If `LLM_MODEL` changes again, this specific failure mode should be spot-checked against the D-017 repro case before assuming the guardrail still holds.
+
 ## D-018: Replace in-memory BM25 with Postgres tsvector for sparse retrieval
 
 - Date: 2026-08-19
@@ -669,31 +679,565 @@ Move sparse scoring into Postgres itself: a generated `chunks.content_tsv tsvect
 ## D-019: Calibrate `RERANK_SCORE_CUTOFF` with `LLMContextPrecisionWithoutReference`/`LLMContextRecall` sweep
 
 - Date: 2026-08-19
-- Status: Proposed (sweep in progress — 2 of 5 planned cutoff values run as of this entry)
+- Status: Accepted — keep `RERANK_SCORE_CUTOFF` at its existing default, `0.0`. No code change.
 - Phase: Phase 3 follow-up (fulfills the evaluation requirement D-002 and D-017's addendum both deferred to)
-- Scope: `backend/evals/ragas_runner.py`, `backend/retrieval/reranker.py` (`RERANK_SCORE_CUTOFF` value only, once chosen)
-- Evidence: `experiments/ragas_run20260819_081122.json` (cutoff 0.0), `experiments/ragas_run20260819_085247.json` (cutoff 1.5); remaining cutoffs (3.0, 4.5, 6.0) not yet run
-- Rationale confidence: Verified for the two data points collected so far; the eventual cutoff choice is not yet decided
+- Scope: `backend/evals/ragas_runner.py` (sweep tooling, kept); `backend/retrieval/reranker.py` (`RERANK_SCORE_CUTOFF` — confirmed unchanged, not modified)
+- Evidence: `experiments/ragas_run20260819_081122.json` (cutoff 0.0), `experiments/ragas_run20260819_085247.json` (cutoff 1.5), `experiments/ragas_run20260819_093139.json` (cutoff 3.0); plus a standalone zero-doc-count diagnostic run against all 5 planned cutoffs (0.0/1.5/3.0/4.5/6.0) using the same 50 held-out questions, not saved as a file (ad hoc script run in this session)
+- Rationale confidence: Verified
 
-### Context
+### Context (continued)
 
-D-002 required evaluation evidence before changing `RERANK_SCORE_CUTOFF`; D-016 and D-017's investigation (see D-017 addendum) confirmed the default `0.0` lets structurally-mismatched documents through and that a prompt-only guardrail can't reliably compensate. Web/prior-art research into how production RAG systems handle this (Corrective RAG, LangChain's `EmbeddingsFilter`) converged on: use the already-computed reranker score with a properly calibrated threshold, not additional LLM calls at request time.
+The first 3 sweep points showed a monotonic decline in both `LLMContextPrecisionWithoutReference` (0.608 → 0.530 → 0.406) and `LLMContextRecall` (0.265 → 0.227 → 0.167) as the cutoff rose from 0.0 to 3.0 — opposite of the naive expectation that a higher cutoff trades recall for precision. Before concluding "lower cutoff is better" from that trend alone, ran a fast, judge-free diagnostic (retrieval only, no RAGAS, no LLM calls) counting how many of the 50 questions returned zero documents at each of the 5 originally-planned cutoffs:
+
+| Cutoff | Zero-doc questions | Avg docs/question |
+| --- | --- | --- |
+| 0.0 | 9/50 (18%) | 2.08 |
+| 1.5 | 14/50 (28%) | 1.58 |
+| 3.0 | 24/50 (48%) | 0.94 |
+| 4.5 | 40/50 (80%) | 0.38 |
+| 6.0 | 47/50 (94%) | 0.10 |
+
+This confirms the decline is not (or not only) the cutoff selectively rejecting worse documents — it is deleting retrieval outright for a rapidly growing share of queries. By 4.5/6.0, 80-94% of questions get no context at all, which floors `LLMContextPrecisionWithoutReference` for those rows regardless of whether the few surviving documents are good matches. Running the remaining 2 sweep points (4.5, 6.0) through the full RAGAS metrics was judged not worth the cost given this: the zero-doc-count data alone is already conclusive about why those points would score even lower, and running them would not distinguish "cutoff is too aggressive" from "cutoff is deleting retrieval," since both predict the same downward trend.
 
 ### Decision
 
-Sweep `RERANK_SCORE_CUTOFF` across `{0.0, 1.5, 3.0, 4.5, 6.0}` (range chosen from observed cross-encoder scores in this session, which ranged 0.13-7.67 across different queries), running `evals/ragas_runner.py --metrics context` (added in this session — restricts the RAGAS metric set to `LLMContextPrecisionWithoutReference` + `LLMContextRecall`, the two metrics that measure what this cutoff actually affects, since running the full 5-metric suite per sweep point was taking 2-3 hours per run) at `--sample-size 50` per cutoff. `ragas_runner.py` was also fixed to run its pipeline stage concurrently (`--pipeline-concurrency`, was fully sequential) and to record `rerank_score_cutoff`/`metrics` in each report for traceability. Final cutoff choice will be confirmed with a `--metrics all` run at the winning value once picked.
+Do not set a global `RERANK_SCORE_CUTOFF` above `0.0`. The cross-encoder score is an uncalibrated raw logit whose useful range varies by query (0.13-7.67 observed across different queries earlier in this session) — a single fixed absolute threshold in the 1.5-6.0 range is structurally the wrong mechanism, because for many queries even the single best candidate does not clear it. `RERANK_SCORE_CUTOFF` stays at its existing code default; no file changes.
 
-### Alternatives Considered (so far)
+### Alternatives Considered
 
 - Per-document/batched LLM relevance classifiers at request time — rejected, see D-017 addendum.
-- A single global "safe-looking" cutoff picked from the 2-3 anecdotal score readings gathered earlier in this session — rejected; those readings already showed the score scale varies by query (0.13-0.62 vs 5.9-7.6), so a threshold needs to be chosen from a real sweep across many questions, not 1-2 examples.
+- Running the full 4.5/6.0 sweep points anyway for completeness — rejected once the zero-doc-count diagnostic made the outcome predictable and the cause understood; would have spent real API/compute cost confirming a mechanism already verified more cheaply.
+- Picking an intermediate fixed cutoff (e.g. somewhere between 0.0 and 1.5) — not tested, but the same structural problem (fixed absolute threshold against a per-query-variable score scale) applies at any positive value; not pursued without evidence it would behave differently from the already-observed decline between 0.0 and 1.5.
 
-### Accepted Tradeoffs (so far)
+### Accepted Tradeoffs
 
-- `--metrics context` intentionally does not check whether the cutoff change affects `Faithfulness`/`AnswerRelevancy`/`AnswerCorrectness` during the sweep itself — accepted because those metrics judge generation, not retrieval, and are confirmed by the winning cutoff's final `--metrics all` run instead of on every sweep point.
-- Early data (0.0 vs 1.5) is counter-intuitive: raising the cutoff to 1.5 *decreased* both `llm_context_precision_without_reference` (0.608 → 0.530) and `context_recall` (0.265 → 0.227), rather than trading recall for precision as naively expected. Noted here rather than acted on — only 2 of 5 points exist; this must not be read as a conclusion until the sweep completes.
+- `RERANK_SCORE_CUTOFF=0.0` means genuinely irrelevant documents (like the D-017 `LinkedList`-for-`List` case) still pass through the reranker when they are the least-bad option in the fused candidate set — this decision does not fix that failure mode, it only confirms that a naive fixed-cutoff fix would make retrieval worse overall, not better. D-017's guardrail-prompt line remains the only (empirically insufficient, per its addendum) mitigation in place for that specific case.
+- A relative/percentile-based or always-keep-top-1 threshold scheme, which would not have this query-scale problem, was identified as the structurally correct fix but not built — new scope beyond this investigation.
 
 ### Consequences
 
-- Do not treat this entry as resolved until all 5 sweep points are run and a cutoff is chosen; update Status to Accepted with the final value and full evidence at that point, per the counter-intuitive early trend noted above.
-- `flow.md` Active Change must track this as in-progress work, including which retrieval-path files must stay unedited for the remainder of the sweep so all 5 points stay comparable.
+- The real fix for structurally-mismatched-but-highest-scoring documents (D-017's original problem) remains open. Any future attempt must use a per-query-relative signal (percentile, top-1 floor, z-score against that query's own candidate distribution), not a fixed absolute cutoff — this D-019 evidence rules out the fixed-cutoff approach specifically, it does not solve the underlying problem.
+- `flow.md` Active Change must record the sweep as concluded (not paused), with this reasoning, so a future session does not re-run the remaining 2 points expecting new information from them.
+
+### Addendum (2026-08-19): the proposed per-query-relative signal was tested and also ruled out
+
+Tested the "per-query-relative signal" idea named above as the structurally correct fix, before building it. Two candidate signals: absolute top-1 dense cosine similarity, and the gap between top-1 and top-2 similarity. Initial spot-check on 4 hand-picked queries looked promising (good-match queries scored ~0.80 top-1 similarity, no-match queries ~0.69-0.72). That did not hold up at real sample size.
+
+Ran both signals against the same 50 held-out questions, with ground truth from a single `judge_llm` call per question (one document at a time, offline, the same mechanism proven reliable earlier in this session):
+
+| | top1_sim | gap(1,2) |
+| --- | --- | --- |
+| relevant (n=16) | mean 0.6911, range [0.576, 0.790] | mean 0.0210, range [0.002, 0.043] |
+| not-relevant (n=34) | mean 0.6821, range [0.592, 0.778] | mean 0.0173, range [0.000, 0.076] |
+
+Both distributions almost completely overlap; the not-relevant range is nearly a superset of the relevant range for both signals. A full threshold sweep on `top1_sim` found a best case of 70% accuracy, achieved only by setting the bar so high it predicts "relevant" for almost nothing (recall 0.062, 1 of 16 true matches caught) — not a usable signal, and barely better than the 68% accuracy of just always predicting "not relevant."
+
+Conclusion: neither absolute dense similarity nor the score gap carries a usable relevance signal at real scale, for this embedding model on this corpus. The 4-example result was a sampling artifact, not a real effect. The only mechanism in this entire investigation that has actually tested reliable is the single-document `judge_llm` classification call used to generate this addendum's own ground truth — proven 25/25 in earlier isolated tests, and specifically reliable at small N (≤3, matching this system's live `RETRIEVAL_TOP_K`) when run one document at a time, in parallel, not batched. That was shelved earlier over concern about cost at `RETRIEVAL_TOP_K=10` (the `.env.example` value); at the actual live default of 3, three parallel calls cost about 0.6-0.8s. Left unbuilt for now, at the user's direction — real cost, real latency, but it is the one mechanism with actual evidence behind it, unlike every free/zero-cost alternative tried in this investigation (prompt guardrail, fixed absolute cutoff, dense similarity, dense similarity gap), all of which were tested and failed.
+
+## D-020: Adopt real BM25 (`pg_search`) over Postgres tsvector for sparse retrieval
+
+- Date: 2026-09-16
+- Status: Accepted
+- Phase: Phase 3.6
+- Scope: `backend/db/schema.sql` (bm25 index, shipped), `backend/retrieval/bm25_retriever.py`
+  (shipped), `backend/chain/rag_chain.py` (`SPARSE_RETRIEVER` switch, shipped). Remaining
+  (Commit 5): flip the default to `bm25`, pin `docker-compose.yml` to a `paradedb/paradedb` pg18
+  tag, defer tsvector/GIN/tokenizer deletion (G-9) one eval cycle past adoption.
+- Evidence: `experiments/sparse_diagnostic_20260904_190816.json` (Step 1),
+  `experiments/ragas_run20260916_163231.json` (fulltext, Step 2),
+  `experiments/ragas_run20260916_173307.json` (bm25, Step 2)
+- Rationale confidence: Verified
+
+### Context
+
+D-018 replaced in-process BM25 with Postgres tsvector to fix the per-worker rebuild cost, but
+tsvector's `websearch_to_tsquery`/`@@` matching is an AND-gate: a row must satisfy the whole
+boolean condition to enter the result set at all, before any score is computed. Phase 3.6 set out
+to measure whether that gate was costing real recall, and if so, replace it with real BM25 scoring
+(via the ParadeDB `pg_search` extension) while keeping the "no per-process index" property
+tsvector introduced — both retrievers were kept live throughout via a `SPARSE_RETRIEVER` env-var
+switch specifically so this decision could be made on evidence.
+
+A decision rule was fixed before running Step 2: if bm25's zero-doc rate is materially better than
+tsvector's (already established in Step 1) and its RAGAS context recall is no worse, adopt bm25 as
+the default sparse retriever.
+
+### Decision
+
+Adopt bm25 (`pg_search`) as the sparse retriever. Both gate conditions are satisfied, and by a
+wide margin on the primary one:
+
+**Step 1, judge-free diagnostic** (sparse retriever isolated, no dense fusion, no rerank, same 50
+held-out questions as D-019):
+
+| Metric | tsvector | bm25 |
+| --- | --- | --- |
+| Zero-doc rate | 84% (42/50) | 10% (5/50) |
+| Avg docs/question | 0.48 | 13.40 |
+| Sparse/dense overlap | 0.25 | 0.25 |
+| p50 / p95 latency | 21.2ms / 35.7ms | 32.3ms / 44.7ms |
+
+**Step 2, RAGAS precision/recall through the full hybrid pipeline** (dense + sparse, fused,
+reranked; same 50 questions; judge repointed at `cc/claude-sonnet-5`, the same model
+`main_llm`/`utility_llm` use, after two Mistral-tier 403s and one unreliable `openrouter/free` run
+— see findings.md G-8 for that path):
+
+| Metric | tsvector | bm25 | Δ |
+| --- | --- | --- | --- |
+| `context_recall` | 0.056 | 0.085 | +52% relative |
+| `llm_context_precision_without_reference` | 0.347 | 0.412 | +19% relative |
+
+Recall isn't merely "no worse" — it's higher, and precision improved alongside it. Latency
+difference (11ms at p50 in Step 1's isolated measurement) is immaterial at either arm's absolute
+scale.
+
+### Alternatives Considered
+
+Carried forward from findings.md's alternatives-considered section, assessed before Step 1/2 ran:
+
+- `bm25s` with a memory-mapped index file — rejected, reintroduces an artifact needing
+  rebuild/sync with `chunks`, the exact class of problem D-018 removed.
+- `gunicorn --preload` — band-aid, doesn't remove the underlying rebuild-per-worker cost
+  long-term (copy-on-write pages un-share over time).
+- Hand-written BM25 in SQL over `content_tsv` + a `term_df` stats table — more work than an
+  extension that already does the math correctly, and the stats table needs its own refresh logic.
+- A separate search service (OpenSearch/Meilisearch/Typesense) — best-in-class BM25, but a second
+  datastore, a second write path, and a sync problem for one leg of a two-leg hybrid retriever.
+  Revisit only if corpus scale or feature needs (log analytics, complex multi-index search) outgrow
+  what Postgres/`pg_search` comfortably handles — not the case at ~133k rows / ~2GB.
+- Staying on tsvector — the null hypothesis this decision rule was built to test against. Rejected:
+  both conditions in the decision rule favor bm25.
+
+### Accepted Tradeoffs
+
+- `pg_search` is AGPL-3.0 licensed. Assessed as low-risk for this project (open-source, non-SaaS,
+  extension used unmodified, no redistribution as a closed product).
+- BM25 index is ~1.8x the size of the GIN index it replaces (187MB vs 104MB on the live table) —
+  both stay live through the deferred-deletion window (G-9), so this is temporary double storage,
+  not a permanent cost.
+- Absolute RAGAS numbers (recall 0.085, precision 0.412) are still low in absolute terms even for
+  the winning arm — this decision does not claim retrieval quality is now good, only that bm25 is
+  better than tsvector on the same pipeline. The low absolute floor is a separate, already-tracked
+  concern (chunk size, corpus coverage, rerank cutoff — D-019) that this phase does not attempt to
+  fix.
+
+### Consequences
+
+- Commit 5: flip `SPARSE_RETRIEVER` default to `bm25`, pin `docker-compose.yml` to a
+  `paradedb/paradedb` pg18 tag (closes G-6), update `flow.md` section 5.
+- `BM25_MIN_SCORE` (currently a placeholder `0.0` in `bm25_retriever.py`) needs deriving from the
+  real BM25 score distribution before or during Commit 5.
+- G-9's tsvector/GIN/`tokenize.py` deletion happens only after one full eval cycle past adoption,
+  not in the adopting commit — the fulltext path stays as the rollback until then.
+
+## D-021: Phase 3.2 — listable, resumable chat history
+
+- Date: 2026-08-19
+- Status: Proposed
+- Phase: Phase 3.2 (README Roadmap: "Conversation history — listable, resumable past sessions", previously "Not started")
+- Scope (proposed): `frontend/components/ui/chat-container.tsx`, `backend/main.py` (`GET /sessions/{id}` fix, new `GET /sessions`), `backend/memory/short_term.py`, `backend/memory/manager.py`
+- Evidence: Direct inspection of `short_term.py`, `manager.py`, `long_term.py`, `main.py`, `chat-container.tsx` in this session
+- Rationale confidence: Verified for the gaps found; the proposed direction is not yet accepted
+
+### Context
+
+Five gaps found, verified by reading the code, not assumed: (1) `chat-container.tsx` generates a fresh `crypto.randomUUID()` on every mount with no persistence, so no handle to a past session survives a page reload; (2) Redis has no index of which `session:{id}:turns` keys exist, only the keys themselves; (3) `ShortTermMemory._meta_key` is written nowhere despite being defined and cleaned up on delete, dead code, likely an abandoned start at per-session metadata; (4) `GET /sessions/{session_id}` calls `memory_manager.stm.load()` with no arguments against a method requiring `session_id`, throws on every call; (5) archival to Postgres `memory_summaries` only happens via an explicit `DELETE /sessions/{id}` call on a session with 5+ turns — Redis TTL expiry (24h) fires no hook, so an idle short session is simply lost, and `LongTermMemory` has no plain chronological list query, only semantic search.
+
+The user has explicitly deferred auth (Phase 6) until after this phase. Without auth, a server-side "list all sessions" endpoint would mix every visitor's conversations together — not a detail, a correctness problem for any multi-user deployment.
+
+### Decision (proposed, not yet accepted)
+
+Persist `session_id` client-side (`localStorage`) so a reload reconnects to the same active session. Track the list of session IDs a given browser created client-side, not server-side, given no auth exists yet — the server remains stateless about "whose" sessions these are; the browser is the only source of "which sessions belong to me." Fix `GET /sessions/{id}`. Add a real per-session index in Redis (not `SCAN`) so metadata (first-message title, created/last-active timestamps) can be attached and read back cheaply per ID the client already has.
+
+### Alternatives Considered (so far)
+
+- Server-side "list all sessions" endpoint — rejected without auth; no way to scope it to one user, would leak every session to every visitor.
+- Redis `SCAN` over `session:*:turns` instead of a proper index — deferred pending the mental-model discussion; works but is the kind of thing that gets expensive as session count grows and doesn't naturally carry metadata like title/timestamp.
+
+### Consequences (so far)
+
+- This decision remains Proposed until the comprehension gate (mental model, diagram, quiz, readiness confirmation) runs and the user confirms the direction, per AGENTS.md — phase work is always substantial.
+- `flow.md` Active Change must track this as the open phase until implementation starts or the direction changes.
+
+## D-022: Frontend visual overhaul with dummy-data scaffolding for unbuilt features
+
+- Date: 2026-08-21
+- Status: Accepted (frontend-only scope)
+- Phase: No phase — presentation-layer work requested directly by the user ("make it look like Linear, minimal but sophisticated", then "tweak the ui with the features that are yet to be built using dummy data")
+- Scope (implemented): `frontend/app/globals.css`, `frontend/app/layout.tsx`, `frontend/app/icon.svg` (new), `frontend/app/auth/page.tsx` (new), `frontend/app/profile/page.tsx` (new), `frontend/components/ui/chat-container.tsx`, `frontend/components/ui/theme-toggle.tsx` (new), `frontend/components/ui/warning-banner.tsx` (new), `frontend/components/ui/citations.tsx` (new), `frontend/components/ui/user-menu.tsx` (new), `frontend/components/ui/app-sidebar.tsx` (new), `frontend/components/ui/app-shell.tsx` (new), `frontend/lib/mock.ts` (new)
+- Evidence: `npm run lint` clean, `npm run build` clean (routes `/`, `/auth`, `/profile`, `/icon.svg`)
+- Rationale confidence: High for visual choices (user-approved direction); Medium overall because half the surface is intentionally non-functional
+
+### Context
+
+The existing UI was a single `chat-container.tsx`: Inter body font, neutral gray shadcn palette with no reachable dark mode, no sidebar, no citations display, no stop/copy/regenerate, error text rendered inline with a ⚠️ emoji, `h-screen`. The user asked for a Linear-like restyle and then for visible scaffolding of features that do not exist server-side.
+
+### Decision
+
+1. **Design system**: near-black neutral dark mode (`oklch 0.168 0.008 260`) and warm off-white light mode, single terracotta accent promoted to `--primary` so all shadcn components inherit it; Geist Sans replaces Inter as `--font-sans` (Inter import removed); hairline borders over shadows; `tabular-nums` globally.
+2. **Theme ownership**: `.dark` class toggled by an inline pre-hydration script in `layout.tsx` reading `localStorage("synaptic-theme")`, falling back to `prefers-color-scheme`. ThemeToggle and the profile Appearance cards share `applyTheme/readThemeMode/writeThemeMode` exported from `theme-toggle.tsx`.
+3. **Streaming UX**: `AbortController` per request powers a Stop button; textarea stays enabled mid-stream; typing-dots indicator until first token; auto-scroll only when already within 96px of bottom (`nearBottomRef`, `auto` behavior while streaming, `smooth` otherwise).
+4. **Dummy-data features** (`lib/mock.ts` is the single source): sidebar conversation history grouped Today/Yesterday/Previous 7 days (display + sample-load only, no persistence — deliberately NOT the D-021 mechanism); citation chips attached to completed answers via deterministic `mockCitations(seed)`; amber guardrail warning banner keyed on the backend's literal `[Response retracted` marker (also demonstrated by the "Prompt injection test" sample conversation); `/auth` page with client-side validation only; `/profile` page where theme/model/HyDE controls persist to localStorage only.
+5. **Next 16 lint compliance**: two scoped `eslint-disable react-hooks/set-state-in-effect` comments mark intentional mount-time reads of externally-owned state (theme class, localStorage). Chosen over `useSyncExternalStore` rearchitecture to keep the diff small.
+
+### Alternatives Considered
+
+- Emitting real citations from `backend/main.py` (one extra SSE chunk before `[DONE]`) — rejected for now: it changes the API contract, which per AGENTS.md requires the comprehension gate; flagged to the user as follow-up.
+- Making the sidebar functional against real sessions — rejected: that is exactly D-021's proposed scope, whose gate is still OPEN; building it here would have bypassed the process and duplicated planned work.
+- Keeping Inter / adding a second accent color — rejected: Inter was the generic-AI tell identified in the audit; one accent only (terracotta).
+
+### Consequences
+
+- Citations, warnings-on-flag, auth, profile persistence, and history are **presentation-only**. No backend code changed; the SSE stream still carries content deltas exclusively.
+- `chat-container.tsx` sits inside D-021's open gate territory; this change edited it for visual/UX scope only. D-021 remains Proposed, its briefing/quiz never ran, and nothing here implements or prejudges it.
+
+### D-022 Addendum (2026-08-21): Design-skill polish pass
+
+Second pass after user feedback that the UI "still looks vague", run against the design skills (`design-taste-frontend`, `gpt-taste`, `emil-design-eng`, `high-end-visual-design`). Diagnosis: washed mid-gray hierarchy, flat surfaces with no depth, timid display type, no entry motion. Changes: foreground/border contrast deepened in both modes; `--highlight` inner-top-highlight token applied to cards/composer/prompts (machined, double-bezel feel); terracotta-tinted focus glow on the composer; `--ease-out-expo`/`--ease-out-quart` easing tokens; `rise-in` keyframe (transform+opacity only, `prefers-reduced-motion` guarded) on messages, prompts (staggered 55ms), and auth header; hero-glow radial behind empty state and auth logo; button press feedback changed from `translate-y-px` to `scale(0.97)` with exact-property transition; sidebar active item gets a 2px primary edge bar; dropdown now animates closed as well as open with Radix transform-origin. Lucide kept despite skill preference — project already depends on it and mid-project icon swaps are churn. Lint + build clean.
+
+## D-023: Apply dark-hairline dev-ui theme to dark mode
+
+- Date: 2026-08-21
+- Status: Accepted (dark mode scope; light mode intentionally untouched)
+- Scope: `frontend/app/globals.css`, `frontend/components/ui/{chat-container,app-sidebar,user-menu,button,citations}.tsx`, `frontend/app/auth/page.tsx`, `frontend/app/profile/page.tsx`
+- Evidence: user-provided `.agents/skills/Dark-ui` skill ("dark hairline devui" — near-black tokens, hairline borders instead of shadows, monospace meta tier, 6–8px radii, single restrained accent); lint + build clean; changes staged, not committed
+
+### Decision
+
+1. **Tokens**: dark background dropped to `oklch(0.148)` (≈#0b0c0e), card surfaces a minimal step up (`0.162`), borders at 10% white, muted text neutralized to `0.63` (the skill's ~55% gray). User bubble is translucent white/4%.
+2. **Zero elevation**: every shadow removed in dark mode — inset highlights from D-022's polish pass, dropdown shadow-lg, composer focus glow. Structure now comes exclusively from hairline borders; composer focus = emphasis border only.
+3. **Type tiers**: meta tier moved to Geist Mono (sidebar group labels, plan/email, kbd hints, "Responding…", disclaimer, thinking-panel label, citation chips, terms microcopy) at 10–11px; body/UI tier stays Geist Sans. Display tier: chose the skill's **utility/no-display option** — headings stay grotesk because the content (answers, code, sources) carries the visual interest, and it preserves continuity with the Linear direction.
+4. **Radius discipline**: token radius everywhere (buttons `rounded-md`, cards/bubbles/composer/dropdowns `rounded-lg`); full-round kept only for true circles (send/stop icon buttons).
+5. **Accent discipline**: terracotta now only on the send CTA, brand mark, and the sidebar active-conversation status dot. Links demoted to muted-with-underline; citation indices, selection color, and focus rings neutralized.
+6. **Patterns applied (3 of the library)**: fade divider (auth "or" rule via `.fade-divider-x`), status dot (active conversation), mono meta badges (plan badge).
+
+### Tradeoffs
+
+- Light mode keeps the warm-paper look and pre-D-023 accents; the two modes are now visually distinct systems sharing one component tree. If light mode should also go hairline-neutral, that's an explicit follow-up.
+- The hero-glow ambient effect from D-022 was removed entirely rather than grayscaled — the skill treats decorative accent spread as a violation of its restraint rules.
+
+### Consequences
+
+- `--highlight` token deleted; any future shadow-based treatment must justify itself against this decision first.
+
+## D-024: Reconcile the audit into existing phases before further feature expansion
+
+- Date: 2026-10-23.
+- Status: Accepted for the requested documentation update; all software changes and numerical release targets remain Proposed pending review and implementation gates.
+- Scope: the HTML audit, `docs/production-readiness-roadmap.md`, all existing phase README plans, relevant historical plan execution notices, and this file plus `flow.md`.
+- Code evidence: the working tree at `bec1de9` and isolated session/DSN tests.
+- Data evidence: read-only corpus inspection and historical experiment and trace files.
+- Interface evidence: frontend browser inspection and passing frontend lint/type tests.
+- Open test failures: 14 backend lint findings.
+
+### Context
+
+The user is learning AI engineering through a full stack application that should reproduce production concerns around retrieval quality, evaluations, observability and inference.
+The audit found that the stack is coherent but quality measurement and product truth are not yet reliable.
+Live UI citations use mock data.
+The main benchmark does not establish corpus answerability.
+Whole-document chunks frequently hide accepted answers from the 512-token reranker.
+Graph branches use different retrieval preparation rules.
+Deployment configuration, identity isolation, durable history, output handling and regression protection also need concrete follow-through.
+The user explicitly requested adding a production roadmap to the HTML and strengthening the existing phase plans, without implementing application changes yet.
+
+### Documentation decision
+
+Keep the existing phase structure and stack.
+Use phases as ownership areas, with dependency-driven vertical slices rather than waiting for numerical phase order.
+Begin deterministic regression checks and valid benchmark work alongside the first correctness fixes.
+The canonical roadmap assigns packages A-I to existing phase owners with target files, interface contracts, failure cases, proposed tests and exit evidence.
+All new plan tasks remain unchecked and proposed.
+Keep the existing image-enabled public release scope unless the user changes it; allow restricted text-only staging earlier for operations practice.
+
+### Alternatives considered
+
+- Adding more agents, a replacement database or a larger model before valid measurement was rejected as the primary next investment.
+- Replacing every historical phase document with a new phase hierarchy was rejected because it would discard useful learning history and duplicate ownership.
+- Treating an arbitrary anonymous client_id as ownership proof was rejected; verified possession or a separately authorized local migration is required.
+- Presenting historical aggregate RAGAS scores as a fresh production-readiness score was rejected.
+
+### Accepted documentation tradeoffs
+
+The master roadmap centralizes cross-phase contracts; individual phase plans contain their local tasks and link to it rather than duplicating every contract.
+Historical phase narratives remain explicitly labeled as historical where their implementation snapshots have drifted.
+Proposed numerical release thresholds are starting points for review, not existing capability or universal standards.
+Provider/hardware selection, measured latency objectives and final product release scope remain implementation-time choices.
+
+### Current-code reconciliation
+
+D-016 describes an accepted shared condensation implementation, but `retrieval/query_condensation.py` is absent and current `orchestrator_node` retrieves the raw query.
+Treat this as a working-tree discrepancy requiring regression-protected reconciliation, not proof that the described fix is currently present.
+D-020's historical floor was zero; the inspected local BM25_MIN_SCORE is 20, and current reports omit that effective setting.
+D-022 authorized dummy presentation data; attaching dummy citations to live answers must now be addressed explicitly in the first truthful-product slice.
+These observations preserve the history while correcting claims about current behavior.
+
+### Consequences and next gate
+
+No application code, schema, deployment, dependency or dataset changes were made by the audit/plan update.
+Do not mark any new task or phase implemented based on this entry.
+Before the selected substantial slice, explain execution ownership/state/failures, show its diagram, complete the user's quiz and obtain explicit readiness confirmation.
+Then establish a failing regression where a valid seam exists and implement one vertical slice.
+The user should review `decisions.md` and `flow.md` together with the production roadmap before implementation begins.
+
+## D-025: Use ASD-STE100 as the writing target
+
+- Date: 2026-10-23.
+- Status: Accepted for the requested language revision.
+- Scope: the audit report, current roadmap, active phase-plan additions, and current record updates.
+- Main reference: `docs/ste100-writing-profile.md`.
+
+### User request
+
+The user requested ASD-STE100 for all outputs.
+Apply this writing target to later responses in the conversation.
+Keep the existing HTML and Markdown file formats.
+
+### Revision rules
+
+Use short descriptions and one instruction in each sentence.
+Use the active voice when the responsible system or person is known.
+Keep project terms consistent with the profile glossary.
+Preserve code names, paths, commands, measured values, and technical requirements.
+Preserve historical source text and code examples.
+
+### Verification limits
+
+The public ASD guidance defines writing rules and controlled vocabulary.
+The complete approved dictionary was not available for a full vocabulary review.
+Do not claim verified compliance with the complete standard.
+Sentence-length and layout tests support the editorial review but cannot replace the dictionary review.
+
+### Consequences
+
+The revision changes documentation only.
+It does not implement or approve the proposed software changes.
+Review the two living records before the next implementation task.
+
+## D-026: Review one learning lesson before creating the full library
+
+- Date: 2026-10-23.
+- Status: Sample created; user review pending.
+- Scope: Educational HTML files and their local presentation assets.
+
+The user requested detailed lessons for the core project concepts.
+Each lesson should connect explanations, diagrams, exercises, and interview practice to Synaptic.
+The user requested Application Foundations as the first sample.
+Do not create the remaining lessons before the user approves this sample.
+
+The library index is `.lavish/learning/index.html`.
+The sample is `.lavish/learning/01-application-foundations.html`.
+The design follows the existing Synaptic colors and interface styles.
+Teaching examples remain separate from observed project behavior and proposed fixes.
+Interactive timing charts use stated assumptions rather than measured application performance.
+The optional code viewer loads a remote presentation library after an explicit click.
+The core lesson text, diagrams, and exercises use local files.
+
+Use the D-025 writing target and its stated dictionary-review limitation.
+This sample changes no application implementation, dataset, dependency, or deployment setting.
+It does not complete an implementation phase.
+
+## D-027: Create the requested vector-search lesson before expanding the library
+
+- Status: Lesson 07 created at the user's request.
+- Scope: Educational HTML, local teaching models, a downloadable SQL exercise, and the library index.
+
+The user found the initial foundations sample insufficiently useful.
+The user requested lesson 07 on PostgreSQL, vector storage, and HNSW.
+This request authorizes that lesson independently of the earlier sample approval boundary.
+It does not authorize automatic creation of every remaining lesson.
+
+Use examples beyond Synaptic when they explain the mechanism more clearly.
+The lesson includes hypothetical product search, support portals, image search, and developer documentation.
+Label assumed scale and teaching calculations separately from measured production behavior.
+
+The new lesson is `.lavish/learning/07-postgresql-vector-storage-hnsw.html`.
+Its experiments cover distance measures, bounded graph search, filtered candidate loss, and vector-value storage.
+The graph is hand-authored and uses L2 distance.
+It demonstrates one search phase rather than a complete HNSW implementation.
+The lesson distinguishes index recall, relevance recall, and answer quality.
+
+Verification checked model outcomes, mathematical identities, filter results, storage arithmetic, JavaScript syntax, local links, control identities, and sentence lengths.
+The SQL exercise was not executed against a database.
+No browser tab was opened for this lesson.
+The user requires explicit permission before any future automatic browser opening.
+The D-025 writing target and its dictionary-review limitation remain applicable.
+
+No application code, installed dependency, dataset, index, or runtime setting changed.
+
+## D-028: Expand the approved learning format through delegated authors
+
+- Date: 2026-10-24.
+- Status: Educational lessons 02, 03, 04, and 05 created and verified.
+- Scope: The educational library and its continuation instructions.
+
+The user approved lesson 07 as a useful reference.
+The user explicitly requested sub-agents for the next four lessons.
+The user also requested a portable writing reference for another AI agent.
+This request supersedes the earlier approval boundary for these four lessons only.
+Lesson numbers refer to the learning curriculum, not implementation phase completion.
+
+Assign each author one lesson and its own assets.
+The integrating agent owns the shared assets, index, and engineering records.
+This ownership prevents concurrent changes to shared files.
+
+The continuation reference is `.lavish/learning/AUTHORING-GUIDE.md`.
+It records structure, examples, diagrams, experiments, language limits, sources, verification, and file ownership.
+The reusable assignment prompt is `.lavish/learning/LESSON-PROMPT.md`.
+It accepts a lesson topic or phase document and defines the expected files, learning content, and checks.
+Keep explanatory examples broader than the Synaptic repository.
+Keep hypothetical product scale separate from measured results.
+Preserve the user's restriction against automatic browser opening.
+
+The work changes no application implementation, deployment, installed dependency, or dataset.
+Record verification outcomes before marking the educational work complete.
+
+### Completion evidence
+
+The library index links all four requested lessons and the two continuation files.
+The lessons contain fourteen SVG figures and thirteen local experiments in total.
+Worked interview answers cover mechanisms, failures, measurement, and design tradeoffs.
+Each lesson includes a portable Node check file in the learning folder's `labs/` directory.
+
+Author checks and integration checks passed for calculation invariants, important failures, JavaScript syntax, local links, anchors, IDs, and sentence lengths.
+DOM checks use local mocks rather than a browser.
+No browser tab, live inference request, or database exercise was opened or executed.
+Visual rendering and complete approved-dictionary compliance remain unverified.
+This completion describes educational files, not implemented application phases.
+
+## D-029: Add context and evaluation lessons
+
+- Date: 2026-10-24.
+- Status: Educational files completed and checked.
+- Scope: Educational HTML, local experiments, portable checks, and library navigation.
+
+The user requested lessons 10 and 11 in the approved learning format.
+Separate authors own the context lesson and the evaluation lesson.
+The integrating agent owns shared navigation, continuation instructions, and engineering records.
+
+Lesson 10 explains prompt context, evidence selection, citations, answerability, and trust boundaries.
+Lesson 11 explains measurement design, retrieval metrics, answer assessment, uncertainty, and reproducible evaluation.
+Both lessons must distinguish calculated teaching results from observed application behavior.
+Examples can come from other hypothetical products and larger systems.
+
+The user restriction against automatic browser opening remains active.
+No live model or database operation is part of the lesson-writing scope.
+The writing target and dictionary-review limitation remain unchanged.
+No application implementation or production-readiness phase is completed by this work.
+
+Both lessons now include local experiments, diagrams, worked examples, interview answers, and exercises.
+The library index links to both lessons.
+The authoring guide includes their portable check commands.
+Node checks cover teaching arithmetic, invalid inputs, model invariants, and DOM simulation.
+Static checks cover local links, fragment targets, control labels, and duplicate identifiers.
+No browser review or live service check was performed.
+Full ASD-STE100 approved-dictionary compliance remains unverified.
+
+## D-030: Complete the deferred learning topics
+
+- Date: 2026-10-24.
+- Status: Educational additions completed and checked.
+- Scope: Existing lessons 13, 14, and 15, their local teaching assets, checks, and library navigation.
+
+The user requested completion of the topics listed as pending in these lessons.
+Lesson 13 now covers event streams, cancellation, and accessibility.
+Lesson 14 now covers deadlines, retries, and moderation.
+Lesson 15 now covers traces, metrics, and load testing.
+The existing lesson design and the approved simple-explanation guide remain the references.
+Separate authors own each lesson and its numbered assets.
+The integrating agent owns shared navigation, authoring instructions, and engineering records.
+Local simulations must distinguish teaching assumptions from live application results.
+No application feature, deployment, provider call, or production phase is implemented by these additions.
+Browser tabs remain closed under the user's standing instruction.
+
+The additions include eight local experiments and new portable Node checks.
+The original Python labs and the new Node checks passed.
+Static checks covered local references, fragments, identifiers, labels, script wiring, and descriptive sentence lengths.
+The index no longer marks these lessons as partial.
+The authoring guide records the new check commands and completion scope.
+Browser layout, screen-reader behavior, remote cancellation, live instrumentation, and real load capacity were not tested.
+Full ASD-STE100 approved-dictionary compliance remains unverified.
+
+## D-031: Remove the tsvector rollback path (G-9)
+
+- Date: 2026-11-26.
+- Status: Accepted. Merged to main on 2026-12-09. Live database columns dropped the same day.
+- Phase: Phase 3.6.
+- Scope: sparse retriever selection, ingestion, schema, sparse diagnostic, eval runner.
+
+### Evidence for the precondition
+
+D-020 required one eval cycle after adoption. Both runs below are valid with zero failed scores.
+Both used 50 questions and `z-ai/glm-5.3-flash` for answers and judging, at low reasoning effort.
+
+| Metric | bm25 | fulltext |
+| --- | --- | --- |
+| `context_recall` | 0.121 | 0.084 |
+| Context precision | 0.505 | 0.452 |
+| Questions with no context | 5 | 9 |
+
+Reports: `experiments/ragas_run20261126_114108.json` (bm25) and
+`experiments/ragas_run20261126_114718.json` (fulltext).
+This is one run for each arm, with no significance test. Do not compare it with the D-020 numbers, because the judge differs.
+
+### Decision
+
+Delete the tsvector retriever, its tokenizer, its backfill script and the `SPARSE_RETRIEVER` switch.
+Make `BM25_MIN_SCORE=20` the code default.
+
+### Score floor correction
+
+The environment used a floor of 20 while D-020 records stated 0.0.
+The D-020 bm25 diagnostic reproduces with 20. With 0.0, the zero-document rate for bm25 alone is 0%, not 10%.
+The score distribution comment in `bm25_retriever.py` was also measured with the floor active, so its minimum of 20.0 is the floor itself.
+A floor of 20 is kept because the passing result used it. A floor of 0.0 has no RAGAS measurement.
+
+### Rollback
+
+Restore the code and schema from git, then run the restored backfill script. The `content` column keeps the source text.
+
+### Comprehension gate
+
+The user answered the ordering question correctly and reviewed the other answers.
+The question about rollback data was missed and then taught. The follow-up question was not answered.
+The user then confirmed readiness with "go".
+
+### Finding after implementation: the floor of 20 is unsafe for short queries
+
+With a floor of 0, six short test queries each returned 20 bm25 documents.
+With a floor of 20, five of the six returned none. Their top scores were 12.5 to 19.0.
+A bm25 score depends on the query, so one absolute floor does not suit all queries.
+The RAGAS questions are Stack Overflow titles, so the passing result does not show this effect on short input.
+
+Proposed, not accepted: return the code default to 0.0 and run one bm25 eval at that floor.
+
+### Verification
+
+All backend modules import. One live query returned documents through the hybrid path.
+The migration script and the fresh schema are not tested, because the database user cannot create a test database.
+Ingestion was not run.
+A custom-format `pg_dump` was made and read end to end. It is stored outside the repository.
+
+### Score floor decision (2026-12-09)
+
+Accepted: the `BM25_MIN_SCORE` default is `0`.
+
+| Floor | Context recall | Context precision | Questions with no context |
+| --- | --- | --- | --- |
+| 20 | 0.121 | 0.505 | 5 of 50 |
+| 0 | 0.121 | 0.498 | 4 of 50 |
+
+Both runs are valid, with 0 failed judge scores.
+The pass rule was fixed before the floor 0 run: recall at least 0.10 and precision at least 0.45.
+One run per setting, with no significance test.
+These questions are Stack Overflow titles, so the runs do not measure answer quality on short input.
+
+The stackoverflow loader called `load_dotenv(override=True)`, which replaced process environment variables on import.
+It now calls `load_dotenv()`, so a variable set on the command line takes effect.
+
+### Migration applied (2026-12-09)
+
+`drop_tsvector.sql` ran on the live database.
+Both columns and `idx_chunks_content_tsv` are gone, and the `chunks` row count is unchanged at 132,974.
+Afterwards one hybrid query returned 20 bm25 candidates and 3 final documents.
+The fresh schema on an empty database and a real ingestion run remain untested.

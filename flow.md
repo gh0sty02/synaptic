@@ -6,11 +6,12 @@ It describes implemented behavior rather than intended roadmap behavior.
 
 ## Verification Boundary
 
-- Last verified: 2026-08-12
+- Last verified: 2026-10-23 for the scoped audit below; earlier runtime verification entries remain historical.
 - Backfill branch: `feat/guardrails`
-- Branch at final verification: `feat/replace-bm25-with-postgres-tsvector`
-- Commit: `ea21d35`
-- Runtime basis: Commit `ea21d35` plus clearly labeled uncommitted behavior
+- Branch at final verification: `feat/replace-tsvector-with-pg-search-bm25`
+- Audit commit: `bec1de9` plus pre-existing uncommitted working-tree changes.
+- Audit basis: current code trace, read-only corpus aggregates, historical experiment/trace inspection, isolated regression probes, frontend browser inspection and lint/type checks.
+- Verification limits: no fresh LLM evaluation, backend end-to-end request, deployment, migration, load test or recovery drill was completed.
 - Primary sources: Present code, reachable commits, and implemented phase evidence
 
 Only implemented phases and implemented slices of partial phases appear below.
@@ -18,15 +19,218 @@ Historical phase prose does not override present code.
 
 ## Active Change
 
-- Change: D-019 (Proposed) — calibrating `RERANK_SCORE_CUTOFF` via a sweep run with `evals/ragas_runner.py --metrics context`. 2 of 5 planned cutoff values run as of this entry (0.0, 1.5); 3.0, 4.5, 6.0 remain.
-- Constraint while this is open: do not edit any file in `RagChain`'s import graph (`chain/rag_chain.py`, `retrieval/*.py`, `constants.py`, `context/engineer.py`, `llm.py`, `ingestion/stackoverflow_loader.py`) until the sweep finishes — `ragas_runner.py` re-imports fresh per run, so an edit between sweep points would make them incomparable. Files outside that graph (`agents/nodes/guardrail_node.py`, `guardrails/*.py`, `main.py`, frontend) are unaffected and safe to edit concurrently.
-- Last completed change: Reconciled Phase 3.5 (D-018) on 2026-08-19 — committed the in-progress `feat/replace-bm25-with-postgres-tsvector` migration (`BM25Retriever` → `FullTextRetriever` on Postgres `tsvector`/GIN, shared `tokenize()` module) and the `writer_node.py` append-turn timeout wrapper. Verified against the live DB before committing: `chunks.content_pretokenized`/`content_tsv` populated for all 132,974 rows, migration already applied and running, not merely written.
+### Phase 3.6: remove the tsvector rollback path (D-031)
+
+Status: complete. Merged to main on 2026-12-09 and the migration applied to the live database.
+
+Checked: all backend modules import, one live retrieval query, loader schema check against the live database, mocked eval tests.
+Not checked: `schema.sql` on an empty database and a real ingestion run.
+Backup taken before any database change, outside the repository.
+
+Score floor: the `BM25_MIN_SCORE` default is `0`, scored with one valid RAGAS run (recall 0.121, precision 0.498, n=50).
+The stackoverflow loader no longer overrides process environment variables with `.env`.
+The migration ran on the live database on 2026-12-09: both columns and `idx_chunks_content_tsv` are gone, and the `chunks` row count is unchanged at 132,974.
+
+- `RagChain` constructs `BM25Retriever` directly. The `SPARSE_RETRIEVER` switch is removed.
+- `HybridRetriever.sparse` accepts only `BM25Retriever`.
+- `stackoverflow_loader.py` stops writing `content_pretokenized`.
+- `schema.sql` no longer creates the tsvector columns or index.
+- `backend/db/migrations/drop_tsvector.sql` removes them from an existing database. A person runs it after a backup.
+- Dense retrieval, candidate merging and reranking do not change.
+
+### Previous: learning library
+
+### Learning library: complete lessons 13, 14, and 15
+
+Decision D-030 records the authorized educational scope.
+The educational additions are complete and checked.
+
+- Lesson 13: event streams, cancellation propagation, and accessible feedback.
+- Lesson 14: request deadlines, bounded retries, and moderation decisions.
+- Lesson 15: trace structure, operational metrics, and representative load tests.
+- Each author owns the corresponding HTML file and numbered local teaching assets and checks.
+- The integrating agent owns index, authoring-guide, and engineering-record updates.
+- Simulations run locally without model, database, or external application calls.
+- Present application execution remains authoritative and separate from proposed teaching designs.
+- No browser review or live load test is part of this work.
+
+Lesson 13 loads `13-transport-model.js` before `13-transport-lab.js` within its assets folder.
+The model exports `Transport13` for event framing, terminal states, cancellation chains, and announcement batching.
+Lesson 14 loads `14-resilience-model.js` before `14-resilience-lab.js` within that folder.
+The model exports `Lesson14Resilience` for bounded retry schedules and labeled moderation cases.
+Lesson 15 loads `15-observability-model.js` before `15-observability-lab.js` within that folder.
+The model exports `ObservabilityLesson` for span timing, operational metrics, histograms, and bounded queue simulation.
+Each adapter reads local controls and renders teaching results without live requests.
+The corresponding transport, resilience, and observability checks in `labs/` verify calculations and DOM simulations.
+The original Python labs also pass.
+Static checks cover links, fragments, identifiers, labels, script wiring, and prose sentence limits.
+The index and authoring guide now describe the completed educational scope.
+These checks do not establish application implementation, accessibility conformance, provider behavior, or production capacity.
+
+### Learning library: lessons 10 and 11
+
+The user requested context and grounded answers, followed by evaluation.
+Decision D-029 records this educational scope.
+
+- Context lesson: `.lavish/learning/10-context-and-grounded-answers.html`.
+- Evaluation lesson: `.lavish/learning/11-evaluation.html`.
+- Each author owns numbered local assets and portable calculation checks.
+- The integrating agent owns index, guide, and record updates.
+- Teaching models update local diagrams and result tables without application calls.
+- Status: educational files completed and checked.
+- Application execution, model settings, and stored data remain unchanged.
+- No browser tab or live database or inference operation is authorized by this task.
+
+The context page loads `assets/10-context-model.js` before `assets/10-context-lab.js`.
+The pure model exports `Lesson10Context` for budget, packing, citation, and evidence-policy calculations.
+The evaluation page loads `assets/11-evaluation-model.js` before `assets/11-evaluation-lab.js`.
+The pure model exports `Evaluation11` for ranking, judge coverage, answer thresholds, and paired bootstrap calculations.
+Each page uses its numbered CSS asset and the shared learning styles.
+The browser adapters read local controls and display results from these teaching models.
+The index links to both pages, and the authoring guide lists their portable checks.
+The numbered checks in `labs/` verify arithmetic, invalid inputs, invariants, and DOM simulation.
+Static HTML checks verify local links, fragment targets, labels, and identifiers.
+These checks do not establish browser layout quality or live application behavior.
+
+### Learning library: lessons 02 through 05
+
+The user approved the lesson 07 format and requested delegated authors for four additional lessons.
+Decision D-028 records this educational scope.
+
+- Mathematics: `02-mathematics-and-search.html` within `.lavish/learning/`.
+- Inference: `03-llms-and-inference.html` within that folder.
+- Ingestion: `04-dataset-and-ingestion.html` within that folder.
+- Chunking: `05-chunking-strategy.html` within that folder.
+- Continuation instructions: `.lavish/learning/AUTHORING-GUIDE.md`.
+- Reusable assignment prompt: `.lavish/learning/LESSON-PROMPT.md`.
+- Authors own their lesson files and numbered local assets.
+- The integrating agent owns the index and engineering record updates.
+- Browser exercises use local calculations without application requests.
+- Application execution and stored data remain unchanged.
+- Mathematics calculations use `Lesson02Math`; inference calculations use `Lesson03Inference`.
+- Ingestion simulations use `Ingestion04`; chunking calculations use `Chunking05`.
+- Their lesson-specific DOM adapters update local result tables and diagrams from native controls.
+- Verification passed for pure calculations, failure cases, JavaScript syntax, local links, anchors, IDs, and sentence lengths.
+- Portable checks are the lesson 02 through 05 check files in the learning folder's `labs/` directory.
+- Limits: DOM mocks do not establish visual rendering; no browser, live inference, or database exercise ran.
+- Status: all four requested educational lessons are available through the index.
+- Browser tabs remain closed unless the user explicitly requests opening them.
+
+### Learning library: lesson 07
+
+The user requested a deeper lesson on PostgreSQL, vector storage, and HNSW.
+The user also authorized examples from other applications and hypothetical large-scale systems.
+Decision D-027 records the revised documentation scope.
+
+- Entry file: `.lavish/learning/index.html`.
+- New lesson: `.lavish/learning/07-postgresql-vector-storage-hnsw.html`.
+- Teaching calculations: `assets/hnsw-model.js` within the learning folder.
+- Browser controls: `assets/hnsw-lab.js` within that folder.
+- Presentation: shared learning assets plus `assets/hnsw.css` and `assets/hnsw-code.js`.
+- Downloadable exercise: `labs/07-vector-search.sql` within that folder.
+- Data movement: local controls call teaching functions and update local diagrams and result tables.
+- Database boundary: no browser experiment calls PostgreSQL or any application endpoint.
+- External dependency: the optional SQL viewer loads its renderer after an explicit user click.
+- Verification: model calculations, JavaScript syntax, sentence lengths, local links, and direct control references passed.
+- Limits: no browser layout review or database execution was performed for this lesson.
+- User preference: do not open browser tabs automatically.
+- Status: lesson 07 is available; other uncreated lessons remain unstarted.
+- Application execution remains unchanged.
+
+### 2026-10-23 learning library sample
+
+The user requested an educational HTML library and one sample before expansion.
+Decision D-026 records this documentation scope and the approval boundary.
+
+- Entry file: `.lavish/learning/index.html`.
+- Available lesson: `.lavish/learning/01-application-foundations.html`.
+- Local assets: `.lavish/learning/assets/learning.css` and `learning.js`.
+- Browser exercises simulate contract checks, stream events, and retrieval waiting periods.
+- The optional code viewer displays teaching code without executing Python.
+- Project examples reference the inspected backend functions and their actual limitations.
+- Status: sample written; review required before creating the remaining lessons.
+- Application execution remains unchanged.
+
+### 2026-10-23 audit and production roadmap documentation
+
+Writing target: ASD-STE100 Issue 9.
+Use `docs/ste100-writing-profile.md` for the writing rules and project terms.
+The vocabulary review against the complete approved dictionary remains pending.
+The language changes preserve code identifiers, measurements, proposed work, and historical source text.
+
+- Authorization: the user requested a full project audit in HTML, then a concrete production roadmap and updates to current/future phase plans.
+- Scope: documentation and local report artifacts only.
+- Status: report and proposed roadmap written; implementation tasks remain unstarted by this audit.
+- Records: decision D-024 and `docs/production-readiness-roadmap.md` describe ownership, dependencies, acceptance checks and proposed release targets.
+- Editable report: `.lavish/synaptic-audit-review.html`.
+- Portable report: `.lavish/synaptic-audit.html`.
+- Implementation roadmap: `docs/production-readiness-roadmap.md`.
+- Phase tasks: the active sections in all existing `docs/phase-*/README.md` files.
+- Historical plan links: the execution notices in the affected earlier plan files.
+- Package A owns serving settings and session reads.
+- Package B owns query, evidence, and evaluation result contracts.
+- Package C owns ingestion, embeddings, and chunk identity.
+- Package D owns graph, context, filter, and output rules.
+- Package E owns conversations and UI evidence.
+- Package F owns authentication and ownership.
+- Package G owns request observability.
+- Package H owns image input.
+- Package I owns migrations, deployment, and recovery.
+- Proposed input state includes the authenticated principal, session ID, and request ID.
+- The resolved query and validated filters enter retrieval.
+- Raw candidate IDs remain separate from the evidence used in the prompt.
+- The final outcome determines stream status and storage behavior.
+- Evaluation and trace records use those same identities.
+- Boundaries: no application Python, TypeScript, SQL, dependency, Docker, dataset or runtime configuration changes were made.
+- Gate: substantial code implementation still requires teaching, correct quiz answers and explicit readiness confirmation.
+- Review due: user review of this file, `decisions.md`, the HTML and phase roadmap before selecting an implementation slice.
+
+### Current code corrections established by the audit
+
+- `main.chat_completions` loads Redis/global long-term memory before the graph guardrail.
+- `RagChain` performs condensation, optional HyDE, hybrid retrieval, context fitting and generation on the ordinary RAG path.
+- `orchestrator_node` currently loads memory and retrieves the raw query concurrently; the D-016 shared condensation file is absent from this working tree.
+- `metadata_filters` are written by triage but never applied by dense or sparse retrieval.
+- `main.get_session` calls `stm.load()` without the required session ID; the audit reproduced the signature failure.
+- `DELETE /sessions/{session_id}` calls archive, potentially retaining a summary, and does not erase checkpoints.
+- Dense and BM25 results discard stable database IDs, retaining text/title and limited score metadata.
+- Context fitting can discard/compress documents, but the evaluator uses the original source_documents instead of exact rendered context.
+- Answer tokens are delivered before windowed output checks; the final partial window is unchecked.
+- The Next.js proxy consumes content deltas only; chat attaches mock citations and mock history remains presentation scaffolding.
+- BM25 is the constructed default when SPARSE_RETRIEVER is unset; the inspected local BM25_MIN_SCORE was 20, while older adoption evidence used a floor of zero.
+- These corrections supersede conflicting present-tense descriptions below; they do not retroactively erase the historical decisions or mark future repairs implemented.
+
+```mermaid
+flowchart LR
+    Audit[Current code and data audit] --> Plans[Existing phase plans updated]
+    Plans --> Review[User reviews records and roadmap]
+    Review --> Teach[Mental model and quiz for selected slice]
+    Teach --> Ready{Correct answers and explicit readiness}
+    Ready -->|Yes| Regression[Establish failing behavior]
+    Regression --> Fix[Implement one vertical slice]
+    Fix --> Verify[Verify and reconcile living records]
+    Ready -->|No| Teach
+```
+
+The diagram describes proposed implementation procedure, not application behavior implemented by this documentation change.
+
+### Historical active-change entries through 2026-09-16
+
+- Change: D-020 (Accepted, 2026-09-16) — Phase 3.6, real BM25 via `pg_search` adopted as the default sparse retriever, COMPLETE. `idx_chunks_bm25` built and verified against the live 132,974-row `chunks` table (4.81s build, 187MB vs 104MB for the existing GIN index); `BM25Retriever` added, mirroring `FullTextRetriever`'s async contract, scored via `paradedb.score`, no in-process index; `SPARSE_RETRIEVER` env switch default flipped `fulltext` → `bm25`, `fulltext` kept live as the rollback path; `docker-compose.yml` pinned `pgvector/pgvector:pg16` → `paradedb/paradedb:0.25.3-pg18` (closes G-6, matches the pg_search version and PG major already verified live). `BM25_MIN_SCORE` stays `0.0` — the validated config, and the measured score distribution (50 held-out questions, 670 scored docs: min 20.0, median 27.7, max 56.1) shows no near-zero matches to cut and no negative examples to calibrate a cutoff against. Decision rule (fixed before either RAGAS arm ran): zero-doc rate materially down and context recall no worse than tsvector's → adopt. Both held: zero-doc rate 84%→10%, context recall 0.056→0.085 (+52% relative), context precision 0.347→0.412 (+19% relative). See D-020 in `decisions.md`.
+- Change: D-023 (Accepted, 2026-08-21) — dark-hairline dev-ui theme applied to dark mode, COMPLETE. Zero-elevation token set, mono meta tier, token radii, accent reduced to CTA/brand/status-dot; light mode untouched. Lint + build clean; UI changes staged, not committed. See D-023 in `decisions.md`.
+- Change: D-022 (Accepted, 2026-08-21) — frontend visual overhaul + dummy-data scaffolding, COMPLETE (superseded visually in dark mode by D-023). Backend untouched; the SSE stream still carries content deltas only. Citations, guardrail-warning demo, `/auth`, `/profile`, and sidebar history are presentation-only against `frontend/lib/mock.ts` — none of these are implemented capabilities and none are added to the phase ledger.
+- Divergence note: D-022 edited `frontend/components/ui/chat-container.tsx`, which lies inside D-021's open-gate file list. Scope was visual/UX only (shell layout, streaming UX, mock sidebar); no session-persistence or listing mechanism was built, so D-021 remains Proposed with its gate OPEN.
+- Gate status: OPEN for D-021. Do not edit `frontend/components/ui/chat-container.tsx`, `backend/main.py` session endpoints, or `backend/memory/*.py` for that feature until the briefing, quiz, and readiness confirmation complete.
+- Last completed change before D-022: Closed D-019 (Accepted) on 2026-08-19 — `RERANK_SCORE_CUTOFF` sweep concluded after 3 of 5 planned points (0.0, 1.5, 3.0), not all 5. `LLMContextPrecisionWithoutReference`/`LLMContextRecall` declined monotonically as cutoff rose (0.608/0.265 → 0.530/0.227 → 0.406/0.167). A standalone zero-doc-count diagnostic across all 5 planned cutoffs confirmed why: 18%/28%/48%/80%/94% of the 50 held-out questions returned zero documents at cutoff 0.0/1.5/3.0/4.5/6.0 respectively — the decline is retrieval being deleted outright for a growing share of queries, not the cutoff selectively rejecting worse documents, so the remaining 2 points were judged not worth running. Decision: keep `RERANK_SCORE_CUTOFF` at its existing default `0.0` — no code change. The structurally-mismatched-document problem (D-017) remains open; a fixed absolute cutoff was ruled out as the fix, not replaced with one.
+- Previously completed change: Reconciled Phase 3.5 (D-018) on 2026-08-19 — committed the in-progress `feat/replace-bm25-with-postgres-tsvector` migration (`BM25Retriever` → `FullTextRetriever` on Postgres `tsvector`/GIN, shared `tokenize()` module) and the `writer_node.py` append-turn timeout wrapper. Verified against the live DB before committing: `chunks.content_pretokenized`/`content_tsv` populated for all 132,974 rows, migration already applied and running, not merely written.
 - Previously completed change: Tightened `BEHAVIORAL_GUARDRAILS` (D-017) on 2026-08-18; later found empirically insufficient (see D-017 addendum in `decisions.md`, dated 2026-08-19) — kept in the prompt but superseded in direction by D-019.
 - Previously completed change: Fixed `orchestrator_node` retrieving on the raw, unresolved follow-up query (D-016) on 2026-08-18. Extracted `RagChain`'s condensation chain into shared `retrieval/query_condensation.py::condense_query`; `orchestrator_node` now loads memory, condenses the query against it, then retrieves, instead of running memory load and retrieval concurrently on the raw query. Comprehension gate ran before that code was edited.
-- Status: Code and `decisions.md` reconciled through D-018. D-019 open (Proposed) pending the remaining 3 sweep points.
-- Gate status: D-016/D-017/D-018 satisfied. D-019 is evaluation work, not a code/architecture change, and was not gated — no runtime behavior changes until a final cutoff is chosen and D-019's status moves to Accepted.
-- Files changed (D-018): `backend/retrieval/fulltext_retriever.py` (new), `backend/retrieval/tokenize.py` (new), `backend/retrieval/bm25_retriever.py` (removed), `backend/retrieval/hybrid.py`, `backend/retrieval/chunks_retriever.py`, `backend/retrieval/reranker.py`, `backend/db/schema.sql`, `backend/ingestion/stackoverflow_loader.py`, `backend/scripts/backfill_pretokenized.py` (new), `backend/agents/nodes/writer_node.py`, `backend/main.py`, `backend/requirements.txt`, `decisions.md`, `flow.md`.
-- Files changed (D-019, so far): `backend/evals/ragas_runner.py` (`--metrics`, `--workers`, `--pipeline-concurrency` flags added; pipeline stage parallelized; report now records `rerank_score_cutoff`/`metrics`), `decisions.md`.
+- Status: Code and `decisions.md` reconciled through D-020. No open gate.
+- Gate status: D-016/D-017/D-018/D-019/D-020 satisfied. D-019 was evaluation work and did not require the comprehension gate. D-020's index (Commit 2) and retriever (Commit 3) code ran the full gate (explain, quiz, re-quiz, readiness confirmation) before implementation, earlier in the same session; Commit 5 (default flip, `docker-compose.yml` pin) is a direct, already-understood consequence of that accepted decision, not new conceptual ground, and was not re-gated.
+- Files changed (D-018): `backend/retrieval/fulltext_retriever.py` (new), `backend/retrieval/tokenize.py` (new), `backend/retrieval/bm25_retriever.py` (removed), `backend/retrieval/hybrid.py`, `backend/retrieval/chunks_retriever.py`, `backend/retrieval/reranker.py`, `backend/db/schema.sql`, `backend/ingestion/stackoverflow_loader.py`, `backend/scripts/backfill_pretokenized.py` (new), `backend/agents/nodes/writer_node.py`, `backend/main.py`, `backend/requirements.txt`, `decisions.md`, `flow.md`. Committed at `04a847f`.
+- Files changed (D-019): `backend/evals/ragas_runner.py` (`--metrics`, `--workers`, `--pipeline-concurrency` flags added; pipeline stage parallelized; report now records `rerank_score_cutoff`/`metrics`) — uncommitted. `decisions.md`, `flow.md`.
+- Files changed (D-020): `backend/db/schema.sql` (`idx_chunks_bm25`), `backend/retrieval/bm25_retriever.py` (new, re-added — removed in D-018, rebuilt on `pg_search` instead of the old in-process index), `backend/chain/rag_chain.py` (`SPARSE_RETRIEVER` switch, default flipped to `bm25`), `backend/main.py` (dead import removed), `backend/evals/sparse_diagnostic.py` (new), `backend/evals/ragas_runner.py` (`--metrics precision-recall`), `docker-compose.yml` (`paradedb/paradedb:0.25.3-pg18`), `decisions.md`, `flow.md`. Committed at `e803ee7`, `aa91366`, `858d456`; `docker-compose.yml`/`decisions.md`/`flow.md` uncommitted as of this entry.
+- Open, unresolved: structurally-mismatched-but-highest-scoring retrieved documents (D-017's `LinkedList`-for-`List` case). D-019 ruled out a fixed absolute `RERANK_SCORE_CUTOFF` as the fix; a per-query-relative threshold (percentile, top-1 floor, z-score against that query's own candidates) was identified as structurally correct but not built — new scope, not started.
 - Follow-up not in scope: Corpus has no document answering Java array/List/Collections reversal (verified by direct query against 132,981 ingested documents). Filling this gap is a Phase 3.1 ingestion decision, not part of D-016/D-017/D-019.
 
 ```mermaid
@@ -54,7 +258,10 @@ flowchart LR
 | Phase 2 - Multi-Agent and Memory | `SynapticState`, LangGraph routing, triage, RAG, memory, orchestrator, writer, Redis short-term memory, pgvector long-term memory, and checkpointing exist. | Branch `feat/memory-enginerring`, commits through `4f25ef4`, and current agent and memory modules. |
 | Phase 3 - Context RAG | Context budgets, context assembly, compression path, query condensation, optional HyDE, and hybrid retrieval exist. | Branch `feat/context-engineering`, commits `e0470af`, `95c18f9`, `9d86b3f`, `72688b7`, and current context and retrieval modules. |
 | Phase 3.1 - Answer-Grounded Dataset | Kaggle and StackExchange adapters, shared document building, document/chunk schema, holdout handling, and reference RAGAS code exist. | Branch `feat/update-dataset-and-ingestion`, commits through `7347a70`, and current ingestion and schema modules. |
-| Phase 3.5 - Postgres Full-Text Search | In-memory BM25 replaced with a generated `tsvector`/GIN column on `chunks`, scored via `ts_rank_cd`; shared `tokenize()` used at ingestion and query time; live DB migration and backfill verified complete. | Branch `feat/replace-bm25-with-postgres-tsvector`, `backend/retrieval/fulltext_retriever.py`, `backend/retrieval/tokenize.py`, `backend/db/schema.sql`, decision D-018. |
+| Phase 3.5 - Postgres Full-Text Search | Historical. Removed from code by D-031. In-memory BM25 replaced with a generated `tsvector`/GIN column on `chunks`, scored via `ts_rank_cd`; shared `tokenize()` used at ingestion and query time; live DB migration and backfill verified complete. | Branch `feat/replace-bm25-with-postgres-tsvector`, `backend/retrieval/fulltext_retriever.py`, `backend/retrieval/tokenize.py`, `backend/db/schema.sql`, decision D-018. |
+| Phase 3.6 - Real BM25 via `pg_search` | `tsvector` replaced as the default sparse retriever with real BM25 scoring via the ParadeDB `pg_search` extension (`idx_chunks_bm25` index, `BM25Retriever`, `paradedb.score`) — fixes tsvector's AND-gate (partial-term matches dropped before scoring). `SPARSE_RETRIEVER` env switch keeps `FullTextRetriever`/tsvector live as the rollback path; tsvector/GIN deletion deferred one eval cycle past adoption (G-9). Verified: judge-free diagnostic (zero-doc rate 84%→10%, n=50) and RAGAS context precision/recall through the full hybrid pipeline (recall 0.056→0.085, precision 0.347→0.412, n=50, same judge). | Branch `feat/replace-tsvector-with-pg-search-bm25`, `backend/retrieval/bm25_retriever.py`, `backend/db/schema.sql` (`idx_chunks_bm25`), `backend/chain/rag_chain.py` (`SPARSE_RETRIEVER` default), `backend/evals/sparse_diagnostic.py`, decision D-020. |
+
+D-031 update (2026-11-26): the `SPARSE_RETRIEVER` switch and the tsvector code named above are removed. The live database columns remain until a person runs the migration.
 | Phase 4 - Guardrails | Input heuristics, LLM classification, fail-closed routing, static refusals, windowed output checks, and a guardrail eval runner exist on the current branch. | Branch `feat/guardrails`, commits `76183d2`, `144dc24`, and `ea21d35`. |
 | Phase 5 - Implemented slices only | Langfuse traces, observed nodes, basic metrics, RAGAS reference evaluation code, and the basic chat UI exist. | Commits `60ac653` and `3646615`, current tracing, eval, metrics, and frontend code. The phase as a whole is not marked complete. |
 
@@ -197,7 +404,7 @@ sequenceDiagram
     participant HyDE as _hyde
     participant Hybrid as HybridRetriever
     participant Dense as ChunksRetriever
-    participant Sparse as FullTextRetriever
+    participant Sparse as BM25Retriever
     participant Rank as reranker.rerank
     participant Answer as main_llm
 
@@ -213,7 +420,7 @@ sequenceDiagram
     par Dense retrieval
         Hybrid->>Dense: pgvector cosine search
     and Sparse retrieval
-        Hybrid->>Sparse: Postgres tsvector/GIN search (ts_rank_cd)
+        Hybrid->>Sparse: pg_search BM25 index (paradedb.score)
     end
     Dense-->>Hybrid: dense candidates
     Sparse-->>Hybrid: sparse candidates
@@ -231,7 +438,7 @@ sequenceDiagram
 4. `RagChain._hyde` optionally replaces only the retrieval question with `generate_hypothetical_answer` output.
 5. `HybridRetriever._aget_relevant_documents` runs dense and sparse retrieval concurrently with `asyncio.gather`.
 6. `ChunksRetriever` embeds the query, applies the pgvector cosine-distance cutoff, and over-fetches candidates.
-7. `FullTextRetriever` tokenizes the query with the shared `retrieval/tokenize.py::tokenize()` (the same tokenizer used at ingestion to populate `content_pretokenized`), queries `chunks.content_tsv` (a generated, GIN-indexed `tsvector` column) via `websearch_to_tsquery` and `ts_rank_cd`, applies `FULLTEXT_MIN_SCORE`, and returns its top `FULLTEXT_TOP_K` candidates. No in-memory corpus — every query hits the GIN index directly (replaces the `BM25Retriever` this path used before D-018).
+7. `BM25Retriever` (the only sparse retriever since D-031) queries `chunks` via the `pg_search` extension's `idx_chunks_bm25` index (`id @@@ paradedb.match('content', query)`), scores with `paradedb.score(id)`, applies `BM25_MIN_SCORE`, and returns its top `BM25_TOP_K` candidates. No tokenizer call on the query — the index's own `source_code` tokenizer handles it, and unlike tsvector's `websearch_to_tsquery`/`@@` boolean match, `@@@` is not an AND-gate: a row with even one matching term is scored and returned rather than dropped. No in-memory corpus either way — every query hits the shared Postgres index directly.
 8. `merge_candidates` deduplicates the combined candidates by exact `page_content`.
 9. `reranker.rerank` cross-encodes the union, applies `RERANK_SCORE_CUTOFF`, and keeps `RETRIEVAL_TOP_K` documents.
 10. `RagChain._answer` returns a static no-context reply when retrieval is empty.
@@ -326,7 +533,33 @@ Current output-guardrail limits are part of the actual flow:
 - The SSE bridge explicitly emits tagged model streams and static `blocked_node` output.
 - Other static final answers or untagged model paths are not explicitly bridged by the current generator.
 
-## Phase Update Lifecycle
+## Frontend Flow (D-022, implemented)
+
+Routes: `/` (chat), `/auth` (mock sign-in), `/profile` (mock settings). `/auth` renders standalone; `/` and `/profile` render inside `app-shell.tsx`, which owns mobile-sidebar open state via `SidebarProvider` context.
+
+```mermaid
+flowchart TD
+    subgraph AppShell
+        SB["AppSidebar (mock history, UserMenu)"]
+        MAIN["children column"]
+    end
+    subgraph MAIN["ChatContainer (page /)"]
+        HD["header: PanelLeft toggle (mobile), title, SquarePen new chat, ThemeToggle"]
+        MSGS["messages list — ChatMessage → AssistantMessage"]
+        COMP["composer: textarea + Send/Stop swap"]
+    end
+    SB -- "onSelectConversation(mock)" --> MSGS
+    COMP -- "send()/regenerate()" --> API["POST /v1/chat/completions (SSE)"]
+    API -- "delta tokens" --> MSGS
+    MSGS -- "content includes '[Response retracted'" --> WARN["WarningBanner"]
+    MSGS -- "stream finished ok" --> CITE["CitationList (mockCitations)"]
+```
+
+State movement in `ChatContainer`: `messages: Message[]` (`id, role, content, error?, citations?`) is the single source of chat UI truth; `sessionId` ref regenerates on new-chat/sample-load; `abortRef`/`stoppedRef` own stream cancellation; `nearBottomRef` gates auto-scroll and is force-set true on send/regenerate/sample-load. Assistant messages get `error: true` only for non-abort failures; aborts return silently. Sidebar active item: `activeConversationId === null` means the live chat under "Today"; sending inside a loaded sample flips it to `'current'`.
+
+Failure paths: fetch/network errors render a destructive error card with a Try-again shortcut into `regenerate()`; guardrail retractions arrive as streamed text matching `[Response retracted` and are stripped from markdown, replaced by the banner. Both terminate in normal message rendering — no page-level error boundary exists client-side.
+
+
 
 ```mermaid
 stateDiagram-v2
@@ -343,6 +576,8 @@ stateDiagram-v2
     Implementing --> Reconciled: Phase completion
     Reconciled --> [*]: User prompted to review records
 ```
+
+## Phase Update Lifecycle
 
 ### When a phase is created
 
