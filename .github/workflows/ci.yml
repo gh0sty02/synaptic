@@ -11,6 +11,16 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:8.4.0
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -37,3 +47,4 @@ jobs:
         run: python -m pytest backend/tests
         env:
           PYTHONPATH: backend
+          TEST_REDIS_URL: redis://localhost:6379

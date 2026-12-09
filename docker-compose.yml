@@ -16,7 +16,7 @@ services:
       retries: 10
 
   redis:
-    image: redis:7-alpine
+    image: redis:8.4.0
     ports: ['6379:6379']
     command: redis-server --maxmemory 512mb --maxmemory-policy allkeys-lru
     healthcheck:
