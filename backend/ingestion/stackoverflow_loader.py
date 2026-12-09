@@ -20,6 +20,7 @@ from ingestion.stackoverflow_data_builder import (
     DocumentMetadata,
     SODatasetBuilder,
 )
+from settings import get_settings
 
 load_dotenv()
 
@@ -36,7 +37,7 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
-CONN_STR = os.environ["CONN_STR"]
+CONN_STR = get_settings().database_url
 EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "nomic-ai/nomic-embed-text-v1.5")
 EMBEDDING_VERSION = os.environ.get("EMBEDDING_VERSION", "1.5")
 REBUILD_INDEX_THRESHOLD = int(os.environ.get("REBUILD_INDEX_THRESHOLD", "10000"))
