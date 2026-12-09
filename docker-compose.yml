@@ -51,7 +51,7 @@ services:
     build: ./frontend
     ports: ['3000:3000']
     environment:
-      NEXT_PUBLIC_API_URL: http://backend:8000
+      FASTAPI_URL: http://backend:8000
     depends_on:
       - backend
 

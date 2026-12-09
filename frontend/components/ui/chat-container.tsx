@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
-import OpenAI from 'openai';
 import {
   Brain,
   ChevronDown,
@@ -23,12 +22,6 @@ import { AppShell } from './app-shell';
 import { useSidebar } from './app-sidebar';
 import { mockCitations, type Citation, type MockConversation } from '@/lib/mock';
 import { cn } from '@/lib/utils';
-
-const client = new OpenAI({
-  baseURL: 'http://localhost:8000/v1',
-  apiKey: 'dummy',
-  dangerouslyAllowBrowser: true,
-});
 
 const RETRACTION_MARKER = '[Response retracted';
 
@@ -455,20 +448,27 @@ export const ChatContainer = () => {
     stoppedRef.current = false;
 
     try {
-      // Spread keeps session_id past the SDK's strict body typing
-      const extraParams = { session_id: sessionId.current };
-      const stream = await client.chat.completions.create(
-        {
-          model: 'synaptic',
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           messages: history.map((m) => ({ role: m.role, content: m.content })),
-          stream: true,
-          ...extraParams,
-        },
-        { signal: controller.signal },
-      );
+          session_id: sessionId.current,
+        }),
+        signal: controller.signal,
+      });
 
-      for await (const chunk of stream) {
-        const token = chunk.choices[0]?.delta?.content ?? '';
+      if (!response.ok || !response.body) {
+        throw new Error(`Request failed: ${response.status}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const token = decoder.decode(value, { stream: true });
         if (token) {
           setMessages((prev) =>
             prev.map((m) =>

@@ -1316,3 +1316,33 @@ The compose image test failed on `redis:7-alpine` before the change.
 The developer's running Redis was not touched.
 The `redis:8.4.0` image was not started with Docker, because Docker is not available in this WSL environment.
 The CI service container is the first run of these tests against that image.
+
+## D-034: Send chat through a frontend proxy that reads the backend address
+
+- Date: 2026-12-10.
+- Status: Accepted. Implemented on a feature branch, pending merge.
+- Scope: `frontend/app/api/chat/route.ts` (new), `frontend/components/ui/chat-container.tsx`, `docker-compose.yml`, `backend/tests/test_frontend_address.py` (new).
+- Evidence: the committed `chat-container.tsx` created an OpenAI client with `baseURL: 'http://localhost:8000/v1'` in the browser. `docker-compose.yml` set `NEXT_PUBLIC_API_URL`, which no frontend code read.
+- Comprehension gate: waived by the user for this infrastructure slice.
+
+### Context
+
+A browser cannot reach `localhost:8000` unless the backend runs on the visitor's own machine, so chat could not work in Docker or on any deployed host.
+The compose variable was never read, so setting it changed nothing.
+
+### Decision
+
+The browser posts to `/api/chat` on the frontend itself.
+That route runs on the server, reads `FASTAPI_URL` (default `http://localhost:8000`), and streams the backend reply back as plain text.
+Compose sets `FASTAPI_URL: http://backend:8000`, the address of the backend service on the compose network.
+Three tests check the compose value, the variable the route reads, and that the browser code no longer names `localhost:8000`.
+
+### Alternatives considered
+
+- A public address variable read in the browser was rejected, because it would bake the backend address into the page and expose the backend directly.
+
+### Verification
+
+The three tests pass, `tsc --noEmit` reports no errors, and ESLint is clean on the two changed frontend files.
+The compose stack and a real chat through the proxy were not run.
+The Next.js upgrade, `next.config.ts`, `package.json` and lockfile changes in the working tree are not part of this slice.

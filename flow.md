@@ -37,6 +37,14 @@ Status: implemented on a feature branch, pending merge. Files: `docker-compose.y
 - The `redis_url` test fixture uses `TEST_REDIS_URL` when set, otherwise starts its own `redis-server` on a free port, and skips with a reason when neither exists.
 - The tests check the compose image major version, the JSON and Search commands, and a checkpoint write and read.
 
+### Frontend chat proxy (D-034)
+
+Status: implemented on a feature branch, pending merge. Files: `frontend/app/api/chat/route.ts` (new), `frontend/components/ui/chat-container.tsx`, `docker-compose.yml`, `backend/tests/test_frontend_address.py` (new).
+
+- `ChatContainer` posts `{ messages, session_id }` to `/api/chat` and reads the plain-text stream.
+- `route.ts` runs on the server, calls the backend at `FASTAPI_URL` plus `/v1` through the OpenAI client, and forwards each token.
+- Compose sets `FASTAPI_URL` for the `frontend` service.
+
 ### Phase 3.6: remove the tsvector rollback path (D-031)
 
 Status: complete. Merged to main on 2026-12-09 and the migration applied to the live database.
