@@ -178,7 +178,7 @@ async def delete_session(session_id: str):
 
 @app.get("/sessions/{session_id}")
 async def get_session(session_id: str):
-    turns = await mem_module.memory_manager.stm.load()
+    turns = await mem_module.memory_manager.stm.load(session_id)
     return {"session_id": session_id, "turns": turns, "turn_count": len(turns)}
 
 
