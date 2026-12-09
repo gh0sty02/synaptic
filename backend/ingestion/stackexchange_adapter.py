@@ -1,12 +1,11 @@
 from __future__ import annotations
+
 import csv
 import glob
-import sys
 import re
-from datetime import datetime
+import sys
 from collections.abc import Iterator
-
-
+from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 

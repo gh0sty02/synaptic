@@ -26,6 +26,7 @@ import agents.nodes.writer_node as writer_module
 from agents.graph import REDIS_URL, graph_builder
 from agents.state import SynapticState
 from constants import SYSTEM_PROMPT
+from guardrails.classifier import OUTPUT_CHECK_WINDOW_CHARS, guardrail_classifier
 from ingestion.stackoverflow_data_builder import (
     DATA_PATH,
     EVAL_IDS_PATH,
@@ -33,13 +34,12 @@ from ingestion.stackoverflow_data_builder import (
     STACKEXCHANGE_DIR,
     SODatasetBuilder,
 )
-from guardrails.classifier import OUTPUT_CHECK_WINDOW_CHARS, guardrail_classifier
 from ingestion.stackoverflow_loader import CONN_STR, EMBEDDING_MODEL, IngestionPipeline
 from llm import utility_llm
-from retrieval import reranker
 from memory.long_term import LongTermMemory
 from memory.manager import MemoryManager
 from memory.short_term import ShortTermMemory
+from retrieval import reranker
 
 logger = logging.getLogger(__name__)
 app_graph = None

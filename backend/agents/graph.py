@@ -2,8 +2,8 @@ import os
 
 from langgraph.graph import END, StateGraph
 
-from .nodes.guardrail_node import guardrail_node
 from .nodes.blocked_node import blocked_node
+from .nodes.guardrail_node import guardrail_node
 from .nodes.memory_node import memory_node
 from .nodes.orchestrator import orchestrator_node
 from .nodes.rag_agent import rag_agent

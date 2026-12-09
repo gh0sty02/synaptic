@@ -1,8 +1,8 @@
-from pathlib import Path
-from collections.abc import Iterator
-from typing import TypedDict, Any
 import csv
 import sys
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any, TypedDict
 
 csv.field_size_limit(sys.maxsize)
 
