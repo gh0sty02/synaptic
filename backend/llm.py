@@ -16,6 +16,14 @@ _EVAL_MODEL = os.environ["EVAL_MODEL"]
 _EVAL_MODEL_BASE_URL = os.environ["EVAL_MODEL_BASE_URL"]
 _EVAL_MODEL_API_KEY = os.environ["EVAL_MODEL_API_KEY"]
 
+def low_reasoning(base_url: str) -> dict | None:
+    """Lowest reasoning effort, for evals. Some OpenRouter models cannot disable
+    reasoning and default to max effort. OpenRouter-only field."""
+    if "openrouter.ai" not in base_url:
+        return None
+    return {"reasoning": {"effort": "low"}}
+
+
 # Used by: RagChain (final answer generation), Orchestrator (multi-intent merge)
 main_llm = ChatOpenAI(
     model=_MODEL,
@@ -47,5 +55,9 @@ judge_llm = ChatOpenAI(
     base_url=_EVAL_MODEL_BASE_URL,
     api_key=SecretStr(_EVAL_MODEL_API_KEY),
     temperature=0.2,
-    max_tokens=RESERVED_OUTPUT_TOKENS,
+    # reasoning models spend output tokens before the JSON answer, so the app-side
+    # RESERVED_OUTPUT_TOKENS cap truncates judge calls (LLMDidNotFinishException)
+    max_tokens=4096,
+    # the judge only fills a JSON schema
+    extra_body=low_reasoning(_EVAL_MODEL_BASE_URL),
 )

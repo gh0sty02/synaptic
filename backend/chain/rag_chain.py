@@ -10,7 +10,7 @@ from constants import SYSTEM_PROMPT
 from context.engineer import AGENT_BUDGET, fit_chunks
 from ingestion.stackoverflow_loader import CONN_STR
 from llm import main_llm
-from retrieval.fulltext_retriever import FullTextRetriever
+from retrieval.bm25_retriever import BM25Retriever
 from retrieval.chunks_retriever import ChunksRetriever
 from retrieval.hybrid import HybridRetriever
 from retrieval.hyde import generate_hypothetical_answer
@@ -38,7 +38,7 @@ class RagChain:
             conn_str=CONN_STR,
             rerank=False,
         )
-        sparse = FullTextRetriever(conn_str=CONN_STR)
+        sparse = BM25Retriever(conn_str=CONN_STR)
         self.retriever = HybridRetriever(dense=dense, sparse=sparse)
         self.prompt = self._build_prompt()
 

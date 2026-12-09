@@ -8,7 +8,7 @@ Also a hands-on learning project: an excuse to get industry-depth, hands-on expe
 
 ## What It Does
 
-Synaptic answers questions grounded in an answer-bearing Stack Overflow knowledge base (~134k documents built from Kaggle + StackExchange Data Explorer exports — every chunk is `title + question + accepted/best answer`, not just a bare question) while maintaining memory across sessions. Each query is condensed against conversation history, optionally expanded via HyDE, retrieved with hybrid dense (pgvector) + sparse (Postgres full-text search) retrieval, reranked with a cross-encoder, and answered by an LLM through a LangGraph multi-agent pipeline before streaming back to the UI. An input/output guardrail classifier sits ahead of the graph.
+Synaptic answers questions grounded in an answer-bearing Stack Overflow knowledge base (~134k documents built from Kaggle + StackExchange Data Explorer exports — every chunk is `title + question + accepted/best answer`, not just a bare question) while maintaining memory across sessions. Each query is condensed against conversation history, optionally expanded via HyDE, retrieved with hybrid dense (pgvector) + sparse (BM25 through the ParadeDB `pg_search` extension) retrieval, reranked with a cross-encoder, and answered by an LLM through a LangGraph multi-agent pipeline before streaming back to the UI. An input/output guardrail classifier sits ahead of the graph.
 
 Everything runs against a local, OpenAI-compatible model endpoint — no data leaves the machine.
 
@@ -23,7 +23,7 @@ User Query (Next.js UI)
 Guardrail (input heuristic + LLM classifier, fail-closed)
     │
     ▼
-Triage Agent  ──► RAG Agent ──► query condensation → HyDE (optional) → hybrid search (dense + Postgres full-text) → rerank → generate
+Triage Agent  ──► RAG Agent ──► query condensation → HyDE (optional) → hybrid search (dense + BM25) → rerank → generate
                 └──► Memory Agent ──► Redis (short-term) + pgvector (long-term summaries)
                 └──► Orchestrator (multi-intent: condenses query against history, then retrieves)
     │
@@ -54,8 +54,8 @@ All agents call the same model through one OpenAI-compatible endpoint (`LLM_MODE
 | Embeddings          | nomic-embed-text-v1.5 via `langchain-huggingface` (local)                      |
 | Vector DB           | pgvector on PostgreSQL (HNSW index, cosine similarity)                         |
 | Dense retrieval     | pgvector cosine search (`retrieval/chunks_retriever.py`)                       |
-| Sparse retrieval    | Postgres full-text search — generated `tsvector`/GIN column on `chunks`, scored with `ts_rank_cd` (`retrieval/fulltext_retriever.py`). Replaced an in-memory, rebuilt-on-startup BM25 index. |
-| Hybrid fusion       | Dense + sparse candidate union, cross-encoder reranked (`retrieval/hybrid.py`) |
+| Sparse retrieval    | BM25 inside Postgres via the ParadeDB `pg_search` extension (`retrieval/bm25_retriever.py`) |
+| Hybrid fusion       | Dense + BM25 candidate union, cross-encoder reranked (`retrieval/hybrid.py`)   |
 | Query expansion     | HyDE — hypothetical document embedding (`retrieval/hyde.py`), gated by `use_hyde` |
 | Reranker            | cross-encoder/ms-marco-MiniLM-L-6-v2 (sentence-transformers)                   |
 | Context engineering | Per-agent token budgets + LLMLingua compression on overflow (`context/engineer.py`, `context/optimiser.py`) |
@@ -204,7 +204,7 @@ synaptic/
 │   ├── context/                  # Per-agent token budgets + LLMLingua compression
 │   ├── guardrails/                # Input heuristics + LLM classifier, output streaming check
 │   ├── memory/                   # Short-term (Redis) + long-term (pgvector)
-│   ├── retrieval/                # Dense, Postgres full-text sparse, hybrid fusion, cross-encoder reranker, HyDE
+│   ├── retrieval/                # Dense, BM25 sparse, hybrid fusion, cross-encoder reranker, HyDE
 │   ├── ingestion/                # Kaggle + StackExchange adapters, shared dataset builder
 │   ├── evals/                    # RAGAS eval runner, guardrail eval runner
 │   └── db/                       # schema.sql
@@ -227,7 +227,8 @@ synaptic/
 | 3     | Context engineering, hybrid search, HyDE, RAGAS evals              | Core done — Langfuse budget-decision logging shipped; reference-based RAGAS metrics (`AnswerCorrectness`) shipped in `ragas_runner.py`'s default metric set |
 | 3.1   | Answer-grounded Stack Overflow dataset (Kaggle + StackExchange)    | Mostly done — `ragas_runner.py` reference metrics remain |
 | 3.2   | Conversation history — listable, resumable past sessions           | Not started on the backend. Frontend UI shell exists (sidebar, session list) but reads mock data from `frontend/lib/mock.ts`, and the one real backend piece (`GET /sessions/{id}`) is currently broken. Real design in progress — needs a client-persisted session ID (currently regenerated on every page load) and a decision on session ownership given no auth exists yet. |
-| 3.5   | Sparse retrieval: Postgres full-text search, replacing in-memory BM25 | Done — generated `tsvector`/GIN column on `chunks`, shared tokenizer for index and query time |
+| 3.5   | Sparse retrieval: Postgres full-text search, replacing in-memory BM25 | Done, then replaced by Phase 3.6 |
+| 3.6   | Real BM25 scoring via `pg_search`, replacing `tsvector`            | Done |
 | 4     | Guardrail classifier — input injection/jailbreak/off-topic + output streaming check | Done — input heuristic + LLM classifier ahead of triage (fail-closed on classifier error), windowed output check during streaming |
 | 4.5   | Metadata filters, tool use, KV/prompt cache, API fixes              | Unblocked now that Phase 4 has shipped, not started            |
 | 5     | Full Langfuse observability, memory depth, UI polish (citations, latency) | Partially done — chat UI shell (sidebar, citations, warning banner, theme toggle) built, citations component currently reads mock data |
@@ -249,11 +250,11 @@ synaptic/
 Dense-only vs hybrid: same 20 held-out questions, same judge model. `n=20`,
 single run each, not yet averaged over repeats — directionally reliable (recall gain exceeds
 measured run-to-run noise) but not a tight confidence interval. Provisional, still in
-development. HyDE not yet measured. The hybrid row predates the BM25 → Postgres full-text
-migration (Roadmap 3.5) — not yet rerun against the new sparse retriever.
+development. HyDE not yet measured. The hybrid row was measured with an older sparse retriever, so it does not
+include the BM25 results from Roadmap 3.6.
 
 _The RAGAS runner exists (`backend/evals/ragas_runner.py`, `--dense-only` flag for
-retriever-ablation runs, `--metrics context` to run only the two retrieval-relevant metrics,
+retriever-ablation runs, `--metrics precision-recall` to run only the two retrieval-relevant metrics,
 `--workers`/`--pipeline-concurrency` to parallelize a run)._
 
 ### Reranker cutoff calibration
