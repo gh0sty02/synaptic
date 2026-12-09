@@ -6,6 +6,30 @@ This file is the primary source of procedural knowledge for agents working on th
 
 Default to explaining and discussing — derivations, tradeoffs, "why" behind existing code, concept clarification. Do **not** implement, edit, or refactor code unless the user explicitly asks for the change. If a clarifying question surfaces something that looks like it should change, say so and ask before editing rather than editing and then summarizing.
 
+## Code and Writing Style
+
+### Readability
+
+Make code as readable as possible, even at the cost of some extra lines.
+Prefer clear names, small functions, and named intermediate values over compact one-liners.
+
+### No comments
+
+Do not add comments to code.
+The code must document itself through its names and structure.
+If a line needs a comment to be understood, rename or restructure it instead.
+Docstrings are allowed.
+
+### No internal reference codes or hard-to-read jargon
+
+Never write internal reference codes such as `D-020`, `G-6`, or any `D-0xx` or `G-x` code in code, comments, commit messages, pull request descriptions, or chat replies.
+These codes mean nothing to a user or developer reading the code, and they add overhead.
+If a code exists for agent reference, it stays inside `decisions.md` and `flow.md` and is never copied anywhere else.
+When a decision or gate matters, state it in plain words instead.
+
+Avoid jargon that a human reader would find hard to follow, in code and in chat.
+When a technical term is needed, use the plain word first or explain the term the first time it appears.
+
 ## Living Engineering Records
 
 [`decisions.md`](decisions.md) and [`flow.md`](flow.md) are mandatory living engineering records.
