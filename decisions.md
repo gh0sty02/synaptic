@@ -1243,6 +1243,80 @@ Afterwards one hybrid query returned 20 bm25 candidates and 3 final documents.
 The fresh schema on an empty database and a real ingestion run remain untested.
 
 
+## D-032: Check settings once at startup in one file
+
+- Date: 2026-12-10.
+- Status: Accepted. Implemented on a feature branch, pending merge.
+- Scope: `backend/settings.py` (new), `backend/llm.py`, `backend/ingestion/stackoverflow_loader.py`, `backend/evals/ragas_runner.py`, `docker-compose.yml`, `.env.example`, `backend/tests/test_settings.py` (new).
+- Evidence: reading the backend, and a direct test of both database drivers against the compose address on 2026-12-10.
+- Comprehension gate: the user skipped the quiz because this slice does not change core application behavior.
+
+### Context
+
+Settings are read from the environment in many files, each at import time, with no checks.
+`llm.py` requires the three `EVAL_*` values at import, although only evaluations use them, so serving the app needs judge-model keys.
+`docker-compose.yml` sets `CONN_STR` to `postgresql+psycopg://...`.
+Both `asyncpg` (the pool in the app lifespan) and `psycopg` (retrieval and ingestion) reject that scheme, so the backend cannot start in Docker.
+
+### Decision
+
+Add `backend/settings.py`.
+It reads the required values once, checks them, and reports every problem in a single error that never prints a password.
+The database address must start with `postgresql://` or `postgres://`.
+The `EVAL_*` values are optional as a group: all three set, or none.
+`llm.py` builds the judge model only when asked, through `get_judge_llm()`, and an evaluation run without the keys stops with a message that lists them.
+The compose address becomes `postgresql://...`.
+
+### Alternatives considered
+
+- The `pydantic-settings` package was rejected for this slice, because plain dataclasses need no new dependency and read clearly.
+- Leaving the checks in each module was rejected, because it keeps one missing value per crash and no shared rules.
+
+### Not in this slice
+
+The Redis image with JSON and Search, the frontend address mismatch, locked dependency versions, and the full Compose startup test.
+
+### Verification
+
+The 14 backend tests pass, and `ruff check backend` is clean.
+One new test reads `docker-compose.yml` and failed on the old address before the change.
+With every `EVAL_*` value removed from the real `.env`, the app modules import and `settings.get_settings().judge` is empty.
+Asking for the judge model then stops with a message that lists the three names.
+The compose address was not started with Docker, and a real ingestion run was not done.
+
+## D-033: Run Redis 8 so the checkpointer has JSON and Search
+
+- Date: 2026-12-10.
+- Status: Accepted. Implemented on a feature branch, pending merge.
+- Scope: `docker-compose.yml`, `.github/workflows/ci.yml`, `backend/tests/conftest.py` (new), `backend/tests/test_redis.py` (new).
+- Evidence: `AsyncRedisSaver` uses Redis Search commands (`FT.SEARCH` appears in `langgraph/checkpoint/redis/aio.py`). The developer machine runs Redis 8.4.0 with the `ReJSON` and `search` modules loaded. `docker-compose.yml` uses `redis:7-alpine`, which has neither.
+- Comprehension gate: the user skipped the quiz for the earlier settings slice because it does not change core behavior. This slice is infrastructure only and follows the same waiver.
+
+### Decision
+
+Pin the compose image to `redis:8.4.0`, the version the developer machine already runs.
+Redis 8 ships JSON and Search in the main image.
+A new test starts a throwaway Redis, checks that the JSON and Search commands exist, and runs a checkpoint write and read through `AsyncRedisSaver`.
+CI runs the same tests against a `redis:8.4.0` service container.
+
+### Alternatives considered
+
+- `redis/redis-stack-server` was rejected, because Redis 8 already includes the modules and one official image is simpler.
+- Testing against the developer's running Redis was rejected, because a test must never touch real sessions.
+
+### Not in this slice
+
+The compose Redis command sets `--maxmemory 512mb --maxmemory-policy allkeys-lru`, which lets Redis evict any key, including checkpoints and session turns, when memory is full.
+That policy is left as is and recorded here as a risk to decide on later.
+
+### Verification
+
+All 6 backend tests pass against a throwaway Redis 8.4.0 started by the test fixture, and `ruff check backend` is clean.
+The compose image test failed on `redis:7-alpine` before the change.
+The developer's running Redis was not touched.
+The `redis:8.4.0` image was not started with Docker, because Docker is not available in this WSL environment.
+The CI service container is the first run of these tests against that image.
+
 ## D-034: Send chat through a frontend proxy that reads the backend address
 
 - Date: 2026-12-10.

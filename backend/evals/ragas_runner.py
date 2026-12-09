@@ -31,7 +31,7 @@ from ingestion.stackoverflow_data_builder import (
     SODatasetBuilder,
 )
 from ingestion.stackoverflow_loader import CONN_STR
-from llm import judge_llm, low_reasoning, main_llm
+from llm import get_judge_llm, low_reasoning, main_llm
 from retrieval.bm25_retriever import BM25_MIN_SCORE, BM25_TOP_K
 from retrieval.chunks_retriever import (
     RETRIEVAL_SCORE_CUTOFF,
@@ -118,6 +118,8 @@ async def main(
     pipeline_concurrency: int,
     use_cache: bool = True,
 ) -> None:
+    judge_llm = get_judge_llm()
+
     if use_cache:
         CACHE_PATH.parent.mkdir(exist_ok=True)
         set_llm_cache(CompleteOnlyCache(database_path=str(CACHE_PATH)))
@@ -190,7 +192,7 @@ async def main(
                 "metrics": metrics,
                 "llm_cache": use_cache,
                 "llm_model": os.environ["LLM_MODEL"],
-                "eval_model": os.environ["EVAL_MODEL"],
+                "eval_model": judge_llm.model_name,
                 "answer_extra_body": main_llm.extra_body,
                 "eval_extra_body": judge_llm.extra_body,
                 "retrieval": {

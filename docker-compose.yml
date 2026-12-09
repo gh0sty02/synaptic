@@ -16,7 +16,7 @@ services:
       retries: 10
 
   redis:
-    image: redis:7-alpine
+    image: redis:8.4.0
     ports: ['6379:6379']
     command: redis-server --maxmemory 512mb --maxmemory-policy allkeys-lru
     healthcheck:
@@ -31,7 +31,7 @@ services:
     env_file: .env
     environment:
       # Override connection strings to use Docker service hostnames
-      CONN_STR: postgresql+psycopg://synaptic:synaptic_local@postgres:5432/synaptic
+      CONN_STR: postgresql://synaptic:synaptic_local@postgres:5432/synaptic
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     deploy:

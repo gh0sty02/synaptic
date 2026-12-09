@@ -1,20 +1,11 @@
-import os
-
-from dotenv import load_dotenv
 from langchain_openai import ChatOpenAI
 from pydantic import SecretStr
 
 from context.budgets import RESERVED_OUTPUT_TOKENS
+from settings import get_settings, require_judge
 
-load_dotenv()
+_LLM = get_settings().llm
 
-_MODEL = os.environ["LLM_MODEL"]
-_BASE_URL = os.environ["LLM_BASE_URL"]
-_API_KEY = os.environ["LLM_API_KEY"]
-
-_EVAL_MODEL = os.environ["EVAL_MODEL"]
-_EVAL_MODEL_BASE_URL = os.environ["EVAL_MODEL_BASE_URL"]
-_EVAL_MODEL_API_KEY = os.environ["EVAL_MODEL_API_KEY"]
 
 def low_reasoning(base_url: str) -> dict | None:
     """Lowest reasoning effort, for evals. Some OpenRouter models cannot disable
@@ -26,9 +17,9 @@ def low_reasoning(base_url: str) -> dict | None:
 
 # Used by: RagChain (final answer generation), Orchestrator (multi-intent merge)
 main_llm = ChatOpenAI(
-    model=_MODEL,
-    base_url=_BASE_URL,
-    api_key=SecretStr(_API_KEY),
+    model=_LLM.model,
+    base_url=_LLM.base_url,
+    api_key=SecretStr(_LLM.api_key),
     temperature=1.0,
     top_p=0.95,
     max_tokens=RESERVED_OUTPUT_TOKENS,
@@ -39,9 +30,9 @@ main_llm = ChatOpenAI(
 # tasks, not creative generation, and high temp was causing ragas judge output to drift
 # out of the expected JSON schema (RagasOutputParserException).
 utility_llm = ChatOpenAI(
-    model=_MODEL,
-    base_url=_BASE_URL,
-    api_key=SecretStr(_API_KEY),
+    model=_LLM.model,
+    base_url=_LLM.base_url,
+    api_key=SecretStr(_LLM.api_key),
     temperature=0.2,
     top_p=0.95,
     max_tokens=RESERVED_OUTPUT_TOKENS,
@@ -50,14 +41,16 @@ utility_llm = ChatOpenAI(
 # Used by: ragas eval judge (RagasOutputParserException fixes require a strong,
 # stable instruction-follower for structured-output prompts — pinned independent
 # of whatever LLM_* points at, so swapping main_llm/utility_llm doesn't affect eval runs)
-judge_llm = ChatOpenAI(
-    model=_EVAL_MODEL,
-    base_url=_EVAL_MODEL_BASE_URL,
-    api_key=SecretStr(_EVAL_MODEL_API_KEY),
-    temperature=0.2,
-    # reasoning models spend output tokens before the JSON answer, so the app-side
-    # RESERVED_OUTPUT_TOKENS cap truncates judge calls (LLMDidNotFinishException)
-    max_tokens=4096,
-    # the judge only fills a JSON schema
-    extra_body=low_reasoning(_EVAL_MODEL_BASE_URL),
-)
+def get_judge_llm() -> ChatOpenAI:
+    judge = require_judge(get_settings())
+    return ChatOpenAI(
+        model=judge.model,
+        base_url=judge.base_url,
+        api_key=SecretStr(judge.api_key),
+        temperature=0.2,
+        # reasoning models spend output tokens before the JSON answer, so the app-side
+        # RESERVED_OUTPUT_TOKENS cap truncates judge calls (LLMDidNotFinishException)
+        max_tokens=4096,
+        # the judge only fills a JSON schema
+        extra_body=low_reasoning(judge.base_url),
+    )
