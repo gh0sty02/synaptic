@@ -19,6 +19,16 @@ Historical phase prose does not override present code.
 
 ## Active Change
 
+### Package A, slice 1: validated settings (D-032)
+
+Status: implemented on a feature branch, pending merge. Files: `backend/settings.py` (new), `backend/llm.py`, `backend/ingestion/stackoverflow_loader.py`, `backend/evals/ragas_runner.py`, `docker-compose.yml`, `.env.example`, `backend/tests/test_settings.py` (new).
+
+- `settings.get_settings()` loads `.env`, reads the environment once, checks it, and caches the result.
+- `load_settings(environment)` is the pure function behind it, so tests pass a plain dict.
+- `llm.py` reads its values from settings and exposes `get_judge_llm()` instead of a module-level `judge_llm`.
+- `stackoverflow_loader.CONN_STR` comes from settings.
+- `ragas_runner.main` calls `get_judge_llm()` first, so a missing key stops the run before any work.
+
 ### Package A, Redis: JSON and Search (D-033)
 
 Status: implemented on a feature branch, pending merge. Files: `docker-compose.yml`, `.github/workflows/ci.yml`, `backend/tests/conftest.py` (new), `backend/tests/test_redis.py` (new).
