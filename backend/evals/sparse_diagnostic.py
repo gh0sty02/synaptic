@@ -110,7 +110,7 @@ if __name__ == "__main__":
         "--sample-size",
         type=int,
         default=50,
-        help="Number of held-out questions to evaluate (default 50, matches D-019)",
+        help="Number of held-out questions to evaluate (default 50)",
     )
     args = parser.parse_args()
     asyncio.run(main(args.sample_size))

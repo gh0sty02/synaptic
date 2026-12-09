@@ -1,6 +1,6 @@
 services:
   postgres:
-    # paradedb ships pg_search (BM25, D-020) + pgvector on top of Postgres itself - pinned
+    # paradedb ships pg_search (BM25) + pgvector on top of Postgres itself - pinned
     # to match the pg_search version and PG major (18) verified against the live dev DB.
     image: paradedb/paradedb:0.25.3-pg18
     environment:
