@@ -1545,7 +1545,7 @@ Three posts that also answer a question were added to the labels after the run, 
 | MiniLM L-6, minimum 0 | 22 | 6 |
 | GTE ModernBERT, 1024, minimum 0.82 | 36 | 5 |
 
-Search found a right post for 37 of the 40.
+Search found a right post for 38 of the 40.
 The gain in finding right posts holds on new questions.
 The gain on unanswerable questions seen on the development questions (8 against 7 of 15) does not hold: here the new setup is one question worse.
 Rejecting unanswerable questions is therefore about the same as before, roughly half.
