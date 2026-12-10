@@ -1426,3 +1426,84 @@ The final count did not change after widening the labels.
 Paraphrased questions still reach the final three for 3 of 10.
 Of the 8 misses, search returned no right post for 1, the reranker scored every candidate below the cutoff for 1, and the reranker chose only wrong posts for 6.
 Several dropped posts fit inside the reranker's 512-token limit, so length does not explain the losses by itself, and the earlier suggestion that it does is withdrawn.
+
+## D-037: Compare reranker models before replacing the current one
+
+- Date: 2026-12-10.
+- Status: Comparison in progress. No application code changes in this step.
+- Scope: a temporary comparison script outside the repository, run through the benchmark runner on the development questions.
+- Compared: the current `cross-encoder/ms-marco-MiniLM-L-6-v2`, `cross-encoder/ms-marco-MiniLM-L-12-v2`, `Alibaba-NLP/gte-reranker-modernbert-base` and `BAAI/bge-reranker-v2-m3`.
+- Method: the minimum score is switched off for every model, because each model scores on its own scale.
+
+### Downloaded models to remove after choosing
+
+All live under `~/.cache/huggingface/hub`, which other projects on this machine share.
+Once one model is chosen, delete the folders of every other model in this list, including the current one if it is replaced.
+
+| Model | Folder | Present before the comparison |
+|---|---|---|
+| `cross-encoder/ms-marco-MiniLM-L-6-v2` | `models--cross-encoder--ms-marco-MiniLM-L-6-v2` | Yes |
+| `cross-encoder/ms-marco-MiniLM-L-12-v2` | `models--cross-encoder--ms-marco-MiniLM-L-12-v2` | No |
+| `Alibaba-NLP/gte-reranker-modernbert-base` | `models--Alibaba-NLP--gte-reranker-modernbert-base` | No |
+| `BAAI/bge-reranker-v2-m3` | `models--BAAI--bge-reranker-v2-m3` | No |
+
+### Results on the development questions
+
+Minimum score off. About 57 posts scored per question, on an RTX 4060 Laptop GPU.
+
+| Model | Input limit (tokens) | Right post in final three, of 32 | Typical seconds per question |
+|---|---|---|---|
+| MiniLM L-6 (current) | 512 | 25 | 0.19 |
+| MiniLM L-12 | 512 | 25 | 0.37 |
+| GTE ModernBERT | 512 | 30 | 1.7 |
+| GTE ModernBERT | 1024 | 31 | 3.4 |
+| GTE ModernBERT | 8192 (full), 4 posts at a time | 31 | 23.7 |
+
+GTE ModernBERT with a 2048 limit was stopped by a three-minute time limit on the run and has no result.
+The `BAAI/bge-reranker-v2-m3` run was stopped before finishing, at the user's decision, because it is larger and slower and search leaves it nothing more to find.
+
+### Half precision
+
+The stored weights are full precision. Loading them at half precision on the graphics card gave:
+
+| Model | Input limit (tokens) | Right post in final three, of 32 | Typical seconds per question |
+|---|---|---|---|
+| GTE ModernBERT | 512 | 30 | 0.66 |
+| GTE ModernBERT | 1024 | 31 | 1.16 |
+
+The counts match full precision, and the time is about a third.
+These times apply to a graphics card only.
+
+### More questions
+
+- Date: 2026-12-10.
+- 100 questions were added: 80 written from posts drawn at random, and 20 on subjects the database was searched for and does not cover.
+- Posts without an answer, and posts whose answer does not address the question, were skipped.
+- All were written before any reranker was run on them, by the assistant.
+- Half were added to the development questions, to choose the input limit and the minimum score.
+- Half are in `evals/queries.test.jsonl`. They are not run until the choice is final, and then once.
+- A post that also answers a question is added to its labels only after a run, and only where a compared setup missed the labelled post.
+
+### Results with the added development questions
+
+87 development questions, of which 72 can be answered and 15 cannot.
+Four posts that also answer a question were added to the labels after the runs.
+
+| Setup | Right post in final three, first 32 | New 40 | All 72 |
+|---|---|---|---|
+| MiniLM L-6 | 25 | 24 | 49 |
+| GTE ModernBERT, 512 | 30 | 33 | 63 |
+| GTE ModernBERT, 1024 | 31 | 35 | 66 |
+
+With the minimum score applied:
+
+| Setup | Minimum score | Right post found, of 72 | Nothing returned, of 15 unanswerable |
+|---|---|---|---|
+| MiniLM L-6 (current) | 0 | 47 | 7 |
+| GTE ModernBERT, 512 | 0.80 | 63 | 7 |
+| GTE ModernBERT, 1024 | 0.82 | 66 | 8 |
+| GTE ModernBERT, 1024 | 0.84 | 65 | 11 |
+
+The recommended setup is GTE ModernBERT, 1024 tokens, half precision, minimum score 0.82.
+The user has not yet confirmed it.
+The minimum score was picked on these questions and sits in a narrow range, so the separate test questions have to confirm it.
