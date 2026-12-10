@@ -58,7 +58,7 @@ class ChunksRetriever(BaseRetriever):
             register_vector(conn)
             rows = conn.execute(
                 """
-                SELECT c.content, d.title
+                SELECT c.content, d.title, d.external_id
                 FROM chunks c
                 JOIN documents d ON c.document_id = d.id
                 WHERE (c.embedding <=> %s) < %s
@@ -69,7 +69,8 @@ class ChunksRetriever(BaseRetriever):
             ).fetchall()
 
             docs: list[Document] = [
-                Document(page_content=r[0], metadata={"title": r[1]}) for r in rows
+                Document(page_content=r[0], metadata={"title": r[1], "external_id": r[2]})
+                for r in rows
             ]
 
             return rerank(query, docs, RETRIEVAL_TOP_K) if self.rerank else docs
@@ -82,7 +83,7 @@ class ChunksRetriever(BaseRetriever):
             await register_vector_async(conn)
             cur = await conn.execute(
                 """
-                SELECT c.content, d.title
+                SELECT c.content, d.title, d.external_id
                 FROM chunks c
                 JOIN documents d ON c.document_id = d.id
                 WHERE (c.embedding <=> %s) < %s
@@ -95,7 +96,8 @@ class ChunksRetriever(BaseRetriever):
 
             # structure of a document - [page_content ="", metadata=""]
             docs = [
-                Document(page_content=r[0], metadata={"title": r[1]}) for r in rows
+                Document(page_content=r[0], metadata={"title": r[1], "external_id": r[2]})
+                for r in rows
             ]
 
             if not self.rerank:

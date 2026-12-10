@@ -1376,3 +1376,36 @@ Three tests check that every declared package has a pin that its version range a
 The three new tests pass and `ruff check backend` is clean.
 The pins match the environment the 23 backend tests ran in.
 A clean install from the pins was not run locally. CI is the first run of that install.
+
+
+## D-036: Build a retrieval benchmark whose answers are in the database
+
+- Date: 2026-12-10.
+- Status: Accepted. First slice implemented on a feature branch. Labels are drafts until the user checks them. The separate test set is not written yet.
+- Scope: `backend/evals/benchmark.py` (new), `backend/evals/retrieval_runner.py` (new), `backend/tests/test_eval_contract.py` (new), `evals/` (new), and `external_id` added to the metadata of both retrievers.
+- Evidence: the 1,000 existing evaluation questions are posts that ingestion deliberately skips, so a low recall score cannot separate a retrieval miss from an answer the database never held.
+- Comprehension gate: the model, an interactive explainer and five questions were presented. The user did not answer the questions and asked to proceed. The gate is recorded as skipped, not passed.
+
+### Decision
+
+Questions are written for documents that are stored, and each is labelled with their `external_id` values, which survive re-ingestion.
+Every record has `query_id`, `query`, `slice`, `answerable`, `reference_answer`, `relevant_document_ids`, `misleading_document_ids` and `verified`.
+A question is marked `verified` only after the user has checked its label.
+A runner without a model judge scores BM25, dense, the merged pool and the final documents, and saves every question before averaging.
+A corpus manifest records the document count, embedding model and a hash of the stored content, and the runner stops if the database no longer matches.
+The held-out posts stay out of the database and remain a separate transfer experiment.
+
+### Tradeoffs
+
+- Labels are slow to check by hand, so the first set is small and cannot prove small gains.
+- Other stored documents can also answer a question. Labels are widened by reading the top results of all retrievers, which favours the current retrievers.
+- CI has no copy of the database, so CI checks the files and the scoring on a made-up fixture only.
+
+### First run (draft labels, 37 questions)
+
+Of 32 answerable questions, a right post was found by BM25 for 21, by dense search for 31, in the merged pool for 31, and reached the final three for 24.
+Paraphrased questions lose the most: the pool holds a right post for 9 of 10, and the final three for 3 of 10.
+Identifier questions reach the final three for 10 of 10, version questions for 7 of 7, wrong-context questions for 4 of 5.
+Four of 5 unanswerable questions retrieve nothing.
+Of 7 right posts dropped between the pool and the final three, 5 are longer than the reranker's 512-token limit. This points to truncation but does not prove it.
+No setting was tuned from these numbers.

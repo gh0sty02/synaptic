@@ -47,7 +47,7 @@ class BM25Retriever(BaseRetriever):
         async with await psycopg.AsyncConnection.connect(self.conn_str) as conn:
             curr = await conn.execute(
                 """
-                SELECT c.content, d.title, paradedb.score(c.id) AS score
+                SELECT c.content, d.title, d.external_id, paradedb.score(c.id) AS score
                 FROM chunks c
                 JOIN documents d ON c.document_id = d.id
                 WHERE c.id @@@ paradedb.match('content', %s)
@@ -61,7 +61,11 @@ class BM25Retriever(BaseRetriever):
             return [
                 Document(
                     page_content=content,
-                    metadata={"title": title, "bm25_score": float(score)},
+                    metadata={
+                        "title": title,
+                        "external_id": external_id,
+                        "bm25_score": float(score),
+                    },
                 )
-                for content, title, score in rows
+                for content, title, external_id, score in rows
             ]
