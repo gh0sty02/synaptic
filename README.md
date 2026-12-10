@@ -57,7 +57,7 @@ All agents call the same model through one OpenAI-compatible endpoint (`LLM_MODE
 | Sparse retrieval    | BM25 inside Postgres via the ParadeDB `pg_search` extension (`retrieval/bm25_retriever.py`) |
 | Hybrid fusion       | Dense + BM25 candidate union, cross-encoder reranked (`retrieval/hybrid.py`)   |
 | Query expansion     | HyDE — hypothetical document embedding (`retrieval/hyde.py`), gated by `use_hyde` |
-| Reranker            | cross-encoder/ms-marco-MiniLM-L-6-v2 (sentence-transformers)                   |
+| Reranker            | Alibaba-NLP/gte-reranker-modernbert-base (sentence-transformers)               |
 | Context engineering | Per-agent token budgets + LLMLingua compression on overflow (`context/engineer.py`, `context/optimiser.py`) |
 | Short-term memory   | Redis (sliding window, ~10 turns, 24h TTL)                                     |
 | Long-term memory    | pgvector (session summaries, linear relevance decay)                           |
@@ -114,7 +114,9 @@ REBUILD_INDEX_THRESHOLD=1000
 RETRIEVAL_CANDIDATE_K=100
 RETRIEVAL_TOP_K=10
 RETRIEVAL_SCORE_CUTOFF=0.35
-RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
+RERANKER_MODEL=Alibaba-NLP/gte-reranker-modernbert-base
+RERANKER_MAX_LENGTH=1024
+RERANK_SCORE_CUTOFF=0.82
 
 # Observability (Langfuse)
 LANGFUSE_SECRET_KEY=your-langfuse-secret-key
@@ -259,7 +261,13 @@ _The RAGAS runner exists (`backend/evals/ragas_runner.py`, `--dense-only` flag f
 retriever-ablation runs, `--metrics precision-recall` to run only the two retrieval-relevant metrics,
 `--workers`/`--pipeline-concurrency` to parallelize a run)._
 
-### Reranker cutoff calibration
+### Reranker
+
+The reranker is `Alibaba-NLP/gte-reranker-modernbert-base`, reading up to 1024 tokens of each question and post pair, at half precision on a graphics card, with a minimum score of `0.82`.
+The minimum score belongs to the model, so change the two together.
+Without a graphics card, scoring one question took 35 seconds in a test; `RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2` with `RERANK_SCORE_CUTOFF=0` is much faster and finds fewer right posts.
+
+### Earlier cutoff calibration (MiniLM reranker)
 
 Swept `RERANK_SCORE_CUTOFF` (the cross-encoder reranker's score floor, default `0.0`, unset) against `n=50`
 held-out questions:

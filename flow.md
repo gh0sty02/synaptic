@@ -37,6 +37,15 @@ Status: implemented on a feature branch, pending merge. Files: `docker-compose.y
 - The `redis_url` test fixture uses `TEST_REDIS_URL` when set, otherwise starts its own `redis-server` on a free port, and skips with a reason when neither exists.
 - The tests check the compose image major version, the JSON and Search commands, and a checkpoint write and read.
 
+### Package B: answerable benchmark (D-036)
+
+Status: first slice implemented on a feature branch, pending merge. Labels are checked by the assistant, not by a person. The reranker is GTE ModernBERT with a minimum score of 0.82, and the kept-aside questions in `evals/queries.test.jsonl` were run once. Files: `backend/evals/benchmark.py`, `backend/evals/retrieval_runner.py`, `backend/tests/test_eval_contract.py`, `evals/queries.dev.jsonl`, `evals/corpus-manifest.json`.
+
+1. `load_queries` validates the question file and fails on any broken record.
+2. The runner stops if a labelled post is missing or the stored content no longer matches the manifest.
+3. Each question goes to BM25 and dense search, the results are merged, and the reranker picks the final documents.
+4. Per-question ranks, settings and the code version are saved under `experiments/`.
+
 ### Pinned dependencies (D-035)
 
 Status: implemented on a feature branch, pending merge. Files: `backend/requirements.txt`, `backend/requirements-dev.txt` (new), `backend/requirements.lock.txt` (new), `backend/requirements-dev.lock.txt` (new), `backend/scripts/write_lock_files.py` (new), `backend/Dockerfile`, `.github/workflows/ci.yml`, `Makefile`, `backend/tests/test_requirements.py` (new).

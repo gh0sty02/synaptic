@@ -1,0 +1,7 @@
+{
+  "indexed_documents": 132974,
+  "content_hash": "09fba3e453e4229a0f38ef0450bbcfe7",
+  "embeddings": [
+    "nomic-ai/nomic-embed-text-v1.5 1.5"
+  ]
+}
