@@ -13,6 +13,7 @@ import hashlib
 import json
 import subprocess
 import time
+from collections import Counter
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -50,9 +51,14 @@ def document_ids(documents: Sequence[Document]) -> list[str]:
     return [document.metadata["external_id"] for document in documents]
 
 
+def found_any(ids: Sequence[str], relevant_ids: Sequence[str]) -> float:
+    return float(bool(set(ids) & set(relevant_ids)))
+
+
 def score_ranked_stage(query: Query, ids: list[str]) -> dict:
     stage = {"returned": len(ids), "document_ids": ids[:SAVED_IDS_PER_STAGE]}
     if query.answerable:
+        stage["found_any"] = found_any(ids, query.relevant_document_ids)
         stage["recall_at_5"] = recall_at(ids, query.relevant_document_ids, 5)
         stage["recall_at_20"] = recall_at(ids, query.relevant_document_ids, 20)
         stage["reciprocal_rank"] = reciprocal_rank(ids, query.relevant_document_ids)
@@ -62,6 +68,7 @@ def score_ranked_stage(query: Query, ids: list[str]) -> dict:
 def score_candidate_pool(query: Query, ids: list[str]) -> dict:
     stage = {"returned": len(ids)}
     if query.answerable:
+        stage["found_any"] = found_any(ids, query.relevant_document_ids)
         stage["recall"] = recall_at(ids, query.relevant_document_ids, len(ids))
     return stage
 
@@ -69,6 +76,7 @@ def score_candidate_pool(query: Query, ids: list[str]) -> dict:
 def score_final_stage(query: Query, ids: list[str]) -> dict:
     stage = {"returned": len(ids), "document_ids": ids}
     if query.answerable:
+        stage["found_any"] = found_any(ids, query.relevant_document_ids)
         stage["recall"] = recall_at(ids, query.relevant_document_ids, len(ids))
         stage["reciprocal_rank"] = reciprocal_rank(ids, query.relevant_document_ids)
     if query.misleading_document_ids:
@@ -91,7 +99,7 @@ async def evaluate_query(query: Query, searches: Searches) -> dict:
         "query": query.query,
         "slice": query.slice_name,
         "answerable": query.answerable,
-        "verified": query.verified,
+        "checked_by": query.checked_by,
         "seconds": round(time.perf_counter() - started, 3),
         "stages": {
             "bm25": score_ranked_stage(query, document_ids(bm25_documents)),
@@ -119,7 +127,7 @@ def average_stages(results: Sequence[dict]) -> dict:
     for stage_name in ("bm25", "dense", "candidates", "final"):
         stages = [result["stages"][stage_name] for result in results]
         metric_names = sorted(
-            {name for stage in stages for name in stage if name.startswith(("recall", "recip"))}
+            {name for stage in stages for name in stage if name.startswith(("found", "recall", "recip"))}
         )
         averages[stage_name] = {
             name: round(mean(stage[name] for stage in stages), 4) for name in metric_names
@@ -138,7 +146,7 @@ def summarise(queries: Sequence[Query], results: Sequence[dict]) -> dict:
             "total": len(queries),
             "scored": len(scored),
             "failed": len(results) - len(scored),
-            "unverified_labels": sum(not query.verified for query in queries),
+            "labels_checked_by": dict(Counter(query.checked_by for query in queries)),
         },
         "overall": average_stages(answerable) if answerable else {},
         "by_slice": {

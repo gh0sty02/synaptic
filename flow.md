@@ -39,7 +39,7 @@ Status: implemented on a feature branch, pending merge. Files: `docker-compose.y
 
 ### Package B: answerable benchmark (D-036)
 
-Status: first slice implemented on a feature branch, pending merge. Labels are unchecked drafts and the test set is not written. Files: `backend/evals/benchmark.py`, `backend/evals/retrieval_runner.py`, `backend/tests/test_eval_contract.py`, `evals/queries.dev.jsonl`, `evals/corpus-manifest.json`.
+Status: first slice implemented on a feature branch, pending merge. Labels are checked by the assistant, not by a person, and the test set is not written. Files: `backend/evals/benchmark.py`, `backend/evals/retrieval_runner.py`, `backend/tests/test_eval_contract.py`, `evals/queries.dev.jsonl`, `evals/corpus-manifest.json`.
 
 1. `load_queries` validates the question file and fails on any broken record.
 2. The runner stops if a labelled post is missing or the stored content no longer matches the manifest.

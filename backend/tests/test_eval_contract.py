@@ -32,7 +32,7 @@ def record(**changes: object) -> dict:
         "reference_answer": "Use reversed or slicing.",
         "relevant_document_ids": ["100"],
         "misleading_document_ids": [],
-        "verified": False,
+        "checked_by": "nobody",
     }
     return {**base, **changes}
 
@@ -81,7 +81,7 @@ def test_loads_a_valid_question(tmp_path: Path) -> None:
         ({"slice": "something_else"}, "unknown slice"),
         ({"slice": "wrong_context"}, "needs a misleading document"),
         ({"misleading_document_ids": ["100"]}, "both relevant and misleading"),
-        ({"verified": "yes"}, "verified must be true or false"),
+        ({"checked_by": "yes"}, "checked_by must be one of"),
     ],
 )
 def test_rejects_an_invalid_question(tmp_path: Path, changes: dict, message: str) -> None:
@@ -155,7 +155,7 @@ def test_separates_a_retrieval_miss_from_absent_evidence(tmp_path: Path) -> None
     assert answerable["stages"]["candidates"]["recall"] == 1.0
     assert answerable["stages"]["final"]["recall"] == 0.0
     assert "recall" not in unanswerable["stages"]["final"]
-    assert summary["counts"] == {"total": 2, "scored": 2, "failed": 0, "unverified_labels": 2}
+    assert summary["counts"] == {"total": 2, "scored": 2, "failed": 0, "labels_checked_by": {"nobody": 2}}
     assert summary["overall"]["bm25"]["reciprocal_rank"] == 0.5
     assert summary["absent"] == {"questions": 1, "returned_nothing": 0}
 

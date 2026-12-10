@@ -1381,7 +1381,7 @@ A clean install from the pins was not run locally. CI is the first run of that i
 ## D-036: Build a retrieval benchmark whose answers are in the database
 
 - Date: 2026-12-10.
-- Status: Accepted. First slice implemented on a feature branch. Labels are drafts until the user checks them. The separate test set is not written yet.
+- Status: Accepted. First slice implemented on a feature branch. Labels were checked by the assistant on 2026-12-10 at the user's request, not by a person. The separate test set is not written yet.
 - Scope: `backend/evals/benchmark.py` (new), `backend/evals/retrieval_runner.py` (new), `backend/tests/test_eval_contract.py` (new), `evals/` (new), and `external_id` added to the metadata of both retrievers.
 - Evidence: the 1,000 existing evaluation questions are posts that ingestion deliberately skips, so a low recall score cannot separate a retrieval miss from an answer the database never held.
 - Comprehension gate: the model, an interactive explainer and five questions were presented. The user did not answer the questions and asked to proceed. The gate is recorded as skipped, not passed.
@@ -1389,8 +1389,8 @@ A clean install from the pins was not run locally. CI is the first run of that i
 ### Decision
 
 Questions are written for documents that are stored, and each is labelled with their `external_id` values, which survive re-ingestion.
-Every record has `query_id`, `query`, `slice`, `answerable`, `reference_answer`, `relevant_document_ids`, `misleading_document_ids` and `verified`.
-A question is marked `verified` only after the user has checked its label.
+Every record has `query_id`, `query`, `slice`, `answerable`, `reference_answer`, `relevant_document_ids`, `misleading_document_ids` and `checked_by`.
+`checked_by` is `nobody`, `assistant` or `person`, so a model-checked label cannot pass for a human-checked one.
 A runner without a model judge scores BM25, dense, the merged pool and the final documents, and saves every question before averaging.
 A corpus manifest records the document count, embedding model and a hash of the stored content, and the runner stops if the database no longer matches.
 The held-out posts stay out of the database and remain a separate transfer experiment.
@@ -1409,3 +1409,20 @@ Identifier questions reach the final three for 10 of 10, version questions for 7
 Four of 5 unanswerable questions retrieve nothing.
 Of 7 right posts dropped between the pool and the final three, 5 are longer than the reranker's 512-token limit. This points to truncation but does not prove it.
 No setting was tuned from these numbers.
+
+### Label check by the assistant
+
+The user asked the assistant to check the labels.
+The assistant also wrote the questions and had seen the first results, so this is not an independent check.
+Rule used: a post is relevant when its text alone lets someone answer the question correctly, including by a method other than the reference answer.
+Candidates were the top five of each search, the final three, and the top results of a second search by each labelled post's title.
+Many correct posts had not been marked, and one post marked as misleading (dev-033) answers the question.
+Each ranked stage now also reports whether any right post was found, because several right posts make a share of right posts hard to read.
+
+### Second run (37 questions, labels checked by the assistant)
+
+Of 32 answerable questions, a right post was found by BM25 for 25, by dense search for 31, in the merged pool for 31, and reached the final three for 24.
+The final count did not change after widening the labels.
+Paraphrased questions still reach the final three for 3 of 10.
+Of the 8 misses, search returned no right post for 1, the reranker scored every candidate below the cutoff for 1, and the reranker chose only wrong posts for 6.
+Several dropped posts fit inside the reranker's 512-token limit, so length does not explain the losses by itself, and the earlier suggestion that it does is withdrawn.

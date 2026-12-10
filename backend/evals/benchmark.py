@@ -8,6 +8,7 @@ from pathlib import Path
 ABSENT_SLICE = "absent"
 WRONG_CONTEXT_SLICE = "wrong_context"
 SLICES = ("paraphrase", "identifier", "version", ABSENT_SLICE, WRONG_CONTEXT_SLICE)
+LABEL_CHECKERS = ("nobody", "assistant", "person")
 
 REQUIRED_FIELDS = (
     "query_id",
@@ -17,7 +18,7 @@ REQUIRED_FIELDS = (
     "reference_answer",
     "relevant_document_ids",
     "misleading_document_ids",
-    "verified",
+    "checked_by",
 )
 
 
@@ -34,7 +35,7 @@ class Query:
     reference_answer: str
     relevant_document_ids: tuple[str, ...]
     misleading_document_ids: tuple[str, ...]
-    verified: bool
+    checked_by: str
 
 
 def find_record_problems(record: dict) -> list[str]:
@@ -43,9 +44,10 @@ def find_record_problems(record: dict) -> list[str]:
         return missing
 
     problems = []
-    for flag in ("answerable", "verified"):
-        if not isinstance(record[flag], bool):
-            problems.append(f"{flag} must be true or false")
+    if not isinstance(record["answerable"], bool):
+        problems.append("answerable must be true or false")
+    if record["checked_by"] not in LABEL_CHECKERS:
+        problems.append(f"checked_by must be one of {', '.join(LABEL_CHECKERS)}")
 
     slice_name = record["slice"]
     relevant = record["relevant_document_ids"]
@@ -84,7 +86,7 @@ def build_query(record: dict) -> Query:
         reference_answer=record["reference_answer"],
         relevant_document_ids=tuple(record["relevant_document_ids"]),
         misleading_document_ids=tuple(record["misleading_document_ids"]),
-        verified=record["verified"],
+        checked_by=record["checked_by"],
     )
 
 
