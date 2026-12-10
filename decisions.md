@@ -1521,3 +1521,16 @@ The minimum score was picked on these questions and sits in a narrow range, so t
 `RETRIEVAL_SCORE_CUTOFF=0.35` was added on 2026-05-18 with no recorded test.
 On the 87 development questions the lowest similarity of any returned post is 0.472, so the value removes nothing.
 It is left unchanged.
+
+### Application change
+
+- Date: 2026-12-10.
+- `backend/retrieval/reranker.py` reads `RERANKER_MODEL`, `RERANKER_MAX_LENGTH` and `RERANK_SCORE_CUTOFF`, with defaults of GTE ModernBERT, 1024 and 0.82.
+- Half precision is used only when a graphics card is available.
+- `RERANKER_MODEL` is already listed in `.env.example` and the README, but the code does not read it today.
+- The benchmark runner records the model and input limit with each result.
+- Without a graphics card, re-ranking 59 posts took 35.2 seconds on the development laptop.
+- The Docker setup keeps no model cache between container rebuilds, so the larger model is downloaded again each time.
+- Comprehension gate: passed on 2026-12-10. The user answered the questions and asked to proceed.
+- The input limit is capped to what the model can read, because the earlier MiniLM model fails when asked for 1024 tokens.
+- Known gap, not changed: when the server is started with `make`, `.env` is loaded after the retrieval modules read their settings, so search settings written only in `.env` have no effect there. Shell variables and Docker work. The two search settings currently in `.env` equal the defaults.

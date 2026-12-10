@@ -266,6 +266,8 @@ def build_searches(connection_string: str) -> tuple[Searches, dict]:
         "dense_top_k": dense.k,
         "dense_similarity_cutoff": chunks_retriever.RETRIEVAL_SCORE_CUTOFF,
         "final_top_k": chunks_retriever.RETRIEVAL_TOP_K,
+        "reranker_model": reranker.RERANKER_MODEL,
+        "reranker_max_length": reranker.RERANKER_MAX_LENGTH,
         "rerank_score_cutoff": reranker.RERANK_SCORE_CUTOFF,
     }
     return searches, settings
