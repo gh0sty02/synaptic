@@ -1515,3 +1515,9 @@ The minimum score was picked on these questions and sits in a narrow range, so t
 - The application code does not use it yet.
 - Deleted from the local model cache: `cross-encoder/ms-marco-MiniLM-L-12-v2` and `BAAI/bge-reranker-v2-m3`.
 - Still to delete once the application no longer uses it: `cross-encoder/ms-marco-MiniLM-L-6-v2`.
+
+### Meaning search minimum score
+
+`RETRIEVAL_SCORE_CUTOFF=0.35` was added on 2026-05-18 with no recorded test.
+On the 87 development questions the lowest similarity of any returned post is 0.472, so the value removes nothing.
+It is left unchanged.
