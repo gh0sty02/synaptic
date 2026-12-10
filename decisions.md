@@ -1507,3 +1507,11 @@ With the minimum score applied:
 The recommended setup is GTE ModernBERT, 1024 tokens, half precision, minimum score 0.82.
 The user has not yet confirmed it.
 The minimum score was picked on these questions and sits in a narrow range, so the separate test questions have to confirm it.
+
+### Choice confirmed
+
+- Date: 2026-12-10.
+- The user confirmed GTE ModernBERT with a 1024 token limit, half precision and a minimum score of 0.82.
+- The application code does not use it yet.
+- Deleted from the local model cache: `cross-encoder/ms-marco-MiniLM-L-12-v2` and `BAAI/bge-reranker-v2-m3`.
+- Still to delete once the application no longer uses it: `cross-encoder/ms-marco-MiniLM-L-6-v2`.
