@@ -1534,3 +1534,19 @@ It is left unchanged.
 - Comprehension gate: passed on 2026-12-10. The user answered the questions and asked to proceed.
 - The input limit is capped to what the model can read, because the earlier MiniLM model fails when asked for 1024 tokens.
 - Known gap, not changed: when the server is started with `make`, `.env` is loaded after the retrieval modules read their settings, so search settings written only in `.env` have no effect there. Shell variables and Docker work. The two search settings currently in `.env` equal the defaults.
+
+### Kept-aside questions (run once)
+
+50 questions that played no part in choosing, of which 40 can be answered and 10 cannot.
+Three posts that also answer a question were added to the labels after the run, by the same rule as before.
+
+| Setup | Right post in final three, of 40 | Nothing returned, of 10 unanswerable |
+|---|---|---|
+| MiniLM L-6, minimum 0 | 22 | 6 |
+| GTE ModernBERT, 1024, minimum 0.82 | 36 | 5 |
+
+Search found a right post for 37 of the 40.
+The gain in finding right posts holds on new questions.
+The gain on unanswerable questions seen on the development questions (8 against 7 of 15) does not hold: here the new setup is one question worse.
+Rejecting unanswerable questions is therefore about the same as before, roughly half.
+No setting was changed after this run.
