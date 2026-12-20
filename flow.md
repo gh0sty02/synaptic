@@ -21,7 +21,7 @@ Historical phase prose does not override present code.
 
 ### Package A, slice 1: validated settings (D-032)
 
-Status: implemented on a feature branch, pending merge. Files: `backend/settings.py` (new), `backend/llm.py`, `backend/ingestion/stackoverflow_loader.py`, `backend/evals/ragas_runner.py`, `docker-compose.yml`, `.env.example`, `backend/tests/test_settings.py` (new).
+Status: complete, merged to main. Files: `backend/settings.py` (new), `backend/llm.py`, `backend/ingestion/stackoverflow_loader.py`, `backend/evals/ragas_runner.py`, `docker-compose.yml`, `.env.example`, `backend/tests/test_settings.py` (new).
 
 - `settings.get_settings()` loads `.env`, reads the environment once, checks it, and caches the result.
 - `load_settings(environment)` is the pure function behind it, so tests pass a plain dict.
@@ -31,7 +31,7 @@ Status: implemented on a feature branch, pending merge. Files: `backend/settings
 
 ### Package A, Redis: JSON and Search (D-033)
 
-Status: implemented on a feature branch, pending merge. Files: `docker-compose.yml`, `.github/workflows/ci.yml`, `backend/tests/conftest.py` (new), `backend/tests/test_redis.py` (new).
+Status: complete, merged to main. Files: `docker-compose.yml`, `.github/workflows/ci.yml`, `backend/tests/conftest.py` (new), `backend/tests/test_redis.py` (new).
 
 - The compose `redis` service uses `redis:8.4.0` instead of `redis:7-alpine`.
 - The `redis_url` test fixture uses `TEST_REDIS_URL` when set, otherwise starts its own `redis-server` on a free port, and skips with a reason when neither exists.
@@ -39,7 +39,7 @@ Status: implemented on a feature branch, pending merge. Files: `docker-compose.y
 
 ### Package B: answerable benchmark (D-036)
 
-Status: first slice implemented on a feature branch, pending merge. Labels are checked by the assistant, not by a person. The reranker is GTE ModernBERT with a minimum score of 0.82, and the kept-aside questions in `evals/queries.test.jsonl` were run once. Files: `backend/evals/benchmark.py`, `backend/evals/retrieval_runner.py`, `backend/tests/test_eval_contract.py`, `evals/queries.dev.jsonl`, `evals/corpus-manifest.json`.
+Status: first slice complete, merged to main on 2026-12-10. Labels are checked by the assistant, not by a person. The reranker is GTE ModernBERT with a minimum score of 0.82, and the kept-aside questions in `evals/queries.test.jsonl` were run once. Files: `backend/evals/benchmark.py`, `backend/evals/retrieval_runner.py`, `backend/tests/test_eval_contract.py`, `evals/queries.dev.jsonl`, `evals/corpus-manifest.json`.
 
 1. `load_queries` validates the question file and fails on any broken record.
 2. The runner stops if a labelled post is missing or the stored content no longer matches the manifest.
@@ -48,14 +48,14 @@ Status: first slice implemented on a feature branch, pending merge. Labels are c
 
 ### Pinned dependencies (D-035)
 
-Status: implemented on a feature branch, pending merge. Files: `backend/requirements.txt`, `backend/requirements-dev.txt` (new), `backend/requirements.lock.txt` (new), `backend/requirements-dev.lock.txt` (new), `backend/scripts/write_lock_files.py` (new), `backend/Dockerfile`, `.github/workflows/ci.yml`, `Makefile`, `backend/tests/test_requirements.py` (new).
+Status: complete, merged to main. Files: `backend/requirements.txt`, `backend/requirements-dev.txt` (new), `backend/requirements.lock.txt` (new), `backend/requirements-dev.lock.txt` (new), `backend/scripts/write_lock_files.py` (new), `backend/Dockerfile`, `.github/workflows/ci.yml`, `Makefile`, `backend/tests/test_requirements.py` (new).
 
 - `make lock` rewrites both lock files from the installed packages.
 - The Docker build installs `requirements.lock.txt`. CI installs the CPU torch version named in that file, then `requirements-dev.lock.txt`.
 
 ### Frontend chat proxy (D-034)
 
-Status: implemented on a feature branch, pending merge. Files: `frontend/app/api/chat/route.ts` (new), `frontend/components/ui/chat-container.tsx`, `docker-compose.yml`, `backend/tests/test_frontend_address.py` (new).
+Status: complete, merged to main. Files: `frontend/app/api/chat/route.ts` (new), `frontend/components/ui/chat-container.tsx`, `docker-compose.yml`, `backend/tests/test_frontend_address.py` (new).
 
 - `ChatContainer` posts `{ messages, session_id }` to `/api/chat` and reads the plain-text stream.
 - `route.ts` runs on the server, calls the backend at `FASTAPI_URL` plus `/v1` through the OpenAI client, and forwards each token.
