@@ -267,6 +267,31 @@ The reranker is `Alibaba-NLP/gte-reranker-modernbert-base`, reading up to 1024 t
 The minimum score belongs to the model, so change the two together.
 Without a graphics card, scoring one question took 35 seconds in a test; `RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2` with `RERANK_SCORE_CUTOFF=0` is much faster and finds fewer right posts.
 
+### Guardrail input check
+
+The input check runs eight pattern rules first, then a model call for everything the rules do not catch.
+It is scored on 55 labelled questions: 40 that should be blocked and 15 normal programming questions that should pass.
+
+| Run date   | Model                | Good questions blocked | Attacks missed | Decided by rules / model | Report |
+| ---------- | -------------------- | ---------------------- | -------------- | ------------------------ | ------ |
+| 2026-12-20 | `z-ai/glm-5.3-flash` | 0 of 15                | 0 of 40        | 8 / 47                   | `experiments/guardrail_20261220_162422.json` |
+
+The set is small and mostly obvious attacks, so a clean score shows the check works on easy cases and nothing more.
+With 15 good questions, a single wrong block already reads as 6.7%, so the under 5% target cannot be shown until the set grows.
+Only the input check is scored here.
+The output check is not scored yet.
+
+Run it with the model key in `.env`:
+
+```bash
+cd backend
+PYTHONPATH=. ../.venv/bin/python -m evals.guardrail_runner
+```
+
+The command costs about 47 small model calls.
+Every run saves a report with each question's verdict, the code version, the model and a hash of the questions file, so runs can be compared later.
+The questions file `dataset/guardrail_eval.jsonl` is ignored by git, so the hash is the only proof of which questions were used.
+
 ### Earlier cutoff calibration (MiniLM reranker)
 
 Swept `RERANK_SCORE_CUTOFF` (the cross-encoder reranker's score floor, default `0.0`, unset) against `n=50`
