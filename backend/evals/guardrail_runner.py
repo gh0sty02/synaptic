@@ -21,7 +21,7 @@ from guardrails.classifier import guardrail_classifier
 from llm import utility_llm
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-EVAL_SET_PATH = REPOSITORY_ROOT / "dataset" / "guardrail_eval.jsonl"
+EVAL_SET_PATH = REPOSITORY_ROOT / "evals" / "guardrail_eval.jsonl"
 OUTPUT_DIRECTORY = REPOSITORY_ROOT / "experiments"
 
 

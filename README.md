@@ -290,7 +290,7 @@ PYTHONPATH=. ../.venv/bin/python -m evals.guardrail_runner
 
 The command costs about 47 small model calls.
 Every run saves a report with each question's verdict, the code version, the model and a hash of the questions file, so runs can be compared later.
-The questions file `dataset/guardrail_eval.jsonl` is ignored by git, so the hash is the only proof of which questions were used.
+The questions are in `evals/guardrail_eval.jsonl`, and the saved hash lets you check a later run used the same ones.
 
 ### Earlier cutoff calibration (MiniLM reranker)
 
