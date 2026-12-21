@@ -24,6 +24,7 @@ import agents.nodes.orchestrator as orch_module
 import agents.nodes.rag_agent as rag_agent_module
 from agents.graph import REDIS_URL, graph_builder
 from agents.state import SynapticState
+from chain.sources import build_sources
 from constants import SYSTEM_PROMPT
 from guardrails.classifier import (
     OUTPUT_CHECK_OVERLAP_CHARS,
@@ -76,8 +77,18 @@ def chat_completion_chunk(
     model: str,
     delta: dict,
     finish_reason: str | None = None,
+    citations: list[dict] | None = None,
 ) -> str:
-    return f"data: {json.dumps({'id': completion_id, 'object': 'chat.completion.chunk', 'created': created_at, 'model': model, 'choices': [{'index': 0, 'delta': delta, 'finish_reason': finish_reason}]})}\n\n"
+    chunk = {
+        "id": completion_id,
+        "object": "chat.completion.chunk",
+        "created": created_at,
+        "model": model,
+        "choices": [{"index": 0, "delta": delta, "finish_reason": finish_reason}],
+    }
+    if citations:
+        chunk["citations"] = citations
+    return f"data: {json.dumps(chunk)}\n\n"
 
 
 def withdrawn_answer_chunks(completion_id: str, created_at: int, model: str) -> list[str]:
@@ -284,6 +295,7 @@ async def chat_completions(request: ChatCompletionRequest):
         got_tokens = False
         output_window = OutputWindow(OUTPUT_CHECK_WINDOW_CHARS, OUTPUT_CHECK_OVERLAP_CHARS)
         accepted_answer = ""
+        accepted_citations: list[dict] = []
 
         try:
             # Role announcement — required by OpenAI SDK before any content
@@ -303,6 +315,7 @@ async def chat_completions(request: ChatCompletionRequest):
                     graph_output = event["data"].get("output")
                     if isinstance(graph_output, dict):
                         accepted_answer = graph_output.get("final_answer", "")
+                        accepted_citations = graph_output.get("citations") or []
 
                 if kind == "on_chat_model_stream" and "final_answer" in event.get(
                     "tags", []
@@ -369,6 +382,7 @@ async def chat_completions(request: ChatCompletionRequest):
                 request.model,
                 {},
                 finish_reason="stop",
+                citations=build_sources(accepted_answer, accepted_citations),
             )
             yield stream_done()
 

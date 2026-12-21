@@ -20,7 +20,8 @@ import { WarningBanner } from './warning-banner';
 import { CitationList } from './citations';
 import { AppShell } from './app-shell';
 import { useSidebar } from './app-sidebar';
-import { mockCitations, type Citation, type MockConversation } from '@/lib/mock';
+import { toCitations, type Citation, type Source } from '@/lib/citations';
+import type { MockConversation } from '@/lib/mock';
 import { cn } from '@/lib/utils';
 
 type Message = {
@@ -429,9 +430,6 @@ export const ChatContainer = () => {
         role: m.role,
         content: m.content,
         withdrawn: m.withdrawn,
-        ...(m.role === 'assistant' && !m.withdrawn
-          ? { citations: mockCitations(`${conversation.id}-${i}`) }
-          : {}),
       })),
     );
   }
@@ -462,8 +460,17 @@ export const ChatContainer = () => {
 
       function applyLine(line: string) {
         if (!line.trim()) return;
-        const event: { token?: string; withdrawn?: boolean } = JSON.parse(line);
-        if (event.withdrawn) {
+        const event: {
+          token?: string;
+          withdrawn?: boolean;
+          sources?: Source[];
+        } = JSON.parse(line);
+        if (event.sources) {
+          const citations = toCitations(event.sources);
+          setMessages((prev) =>
+            prev.map((m) => (m.id === assistantId ? { ...m, citations } : m)),
+          );
+        } else if (event.withdrawn) {
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantId ? { ...m, content: '', withdrawn: true } : m,
@@ -489,14 +496,6 @@ export const ChatContainer = () => {
       }
       applyLine(pending);
 
-      // Placeholder until the backend emits citations in the stream payload
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === assistantId && !m.error && !m.withdrawn
-            ? { ...m, citations: mockCitations(assistantId) }
-            : m,
-        ),
-      );
     } catch (err) {
       if (stoppedRef.current) return;
 

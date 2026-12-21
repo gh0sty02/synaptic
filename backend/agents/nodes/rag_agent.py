@@ -61,6 +61,7 @@ def extract_citations(documents: list[Document]) -> list[dict[str, Any]]:
         citations.append(
             {
                 "title": doc.metadata.get("title"),
+                "external_id": doc.metadata.get("external_id"),
                 "relevance_score": doc.metadata.get("relevance_score"),
             }
         )

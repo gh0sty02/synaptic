@@ -34,13 +34,16 @@ def canned_answer_event(answer: str) -> dict:
     }
 
 
-def graph_finished_event(final_answer: str) -> dict:
+def graph_finished_event(final_answer: str, citations: list[dict] | None = None) -> dict:
+    output = {"final_answer": final_answer}
+    if citations is not None:
+        output["citations"] = citations
     return {
         "event": "on_chain_end",
         "name": "LangGraph",
         "tags": [],
         "parent_ids": [],
-        "data": {"output": {"final_answer": final_answer}},
+        "data": {"output": output},
     }
 
 
@@ -103,6 +106,7 @@ def run_stream(monkeypatch: pytest.MonkeyPatch, saved_turns: list[tuple[str, str
         return {
             "text": "".join(choice["delta"].get("content", "") for choice in choices),
             "finish_reasons": [c["finish_reason"] for c in choices if c["finish_reason"]],
+            "sources": [source for chunk in chunks for source in chunk.get("citations", [])],
         }
 
     return run
@@ -252,3 +256,46 @@ def test_a_cancelled_stream_saves_nothing(monkeypatch, saved_turns):
     asyncio.run(read_two_chunks_then_disconnect())
 
     assert saved_turns == []
+
+
+def test_an_accepted_answer_sends_its_sources_with_the_stop_chunk(run_stream):
+    answer = make_answer(300)
+    citations = [{"title": "Kill by pid", "external_id": "9164190", "relevance_score": 0.91}]
+    events = answer_events(answer) + [graph_finished_event(answer, citations)]
+
+    result = run_stream(events, RecordingChecker())
+
+    assert result["finish_reasons"] == ["stop"]
+    assert result["sources"] == [
+        {"title": "Kill by pid", "url": "https://stackoverflow.com/questions/9164190", "score": 0.91}
+    ]
+
+
+def test_a_withdrawn_answer_sends_no_sources(run_stream):
+    answer = make_answer(1500)
+    citations = [{"title": "Kill by pid", "external_id": "9164190", "relevance_score": 0.91}]
+    events = answer_events(answer) + [graph_finished_event(answer, citations)]
+
+    result = run_stream(events, RecordingChecker([FINE, BLOCKED]))
+
+    assert result["finish_reasons"] == ["content_filter"]
+    assert result["sources"] == []
+
+
+def test_an_answer_that_found_nothing_sends_no_sources(run_stream):
+    answer = "I could not find enough information in the retrieved context."
+    citations = [{"title": "Unrelated", "external_id": "1", "relevance_score": 0.5}]
+    events = answer_events(answer) + [graph_finished_event(answer, citations)]
+
+    result = run_stream(events, RecordingChecker())
+
+    assert result["sources"] == []
+
+
+def test_a_static_refusal_sends_no_sources(run_stream):
+    refusal = "I can't help with that request."
+
+    result = run_stream([canned_answer_event(refusal), graph_finished_event(refusal)], RecordingChecker())
+
+    assert result["finish_reasons"] == ["stop"]
+    assert result["sources"] == []

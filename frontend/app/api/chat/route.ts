@@ -36,6 +36,12 @@ export async function POST(request: Request) {
           if (token) {
             controller.enqueue(encoder.encode(`${JSON.stringify({ token })}\n`));
           }
+          const sources = (chunk as { citations?: unknown }).citations;
+          if (Array.isArray(sources) && sources.length > 0) {
+            controller.enqueue(
+              encoder.encode(`${JSON.stringify({ sources })}\n`),
+            );
+          }
           if (choice?.finish_reason === 'content_filter') {
             controller.enqueue(
               encoder.encode(`${JSON.stringify({ withdrawn: true })}\n`),
