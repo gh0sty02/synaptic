@@ -203,7 +203,7 @@ synaptic/
 │   ├── main.py                   # FastAPI app, OpenAI-compatible SSE endpoint
 │   ├── requirements.txt
 │   ├── agents/                   # LangGraph graph + agent nodes (guardrail, triage, rag_agent,
-│   │                              # memory_node, orchestrator, writer_node)
+│   │                              # memory_node, orchestrator, blocked_node)
 │   ├── chain/                    # RAG chain (condensation → HyDE → retrieve → generate)
 │   ├── context/                  # Per-agent token budgets + LLMLingua compression
 │   ├── guardrails/                # Input heuristics + LLM classifier, output streaming check

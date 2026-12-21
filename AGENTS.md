@@ -126,10 +126,11 @@ POST /v1/chat/completions
         │  sets: metadata_filters (structured filters from NL query)
         ├──► rag_agent       (intent == 'rag')
         ├──► memory_agent    (intent == 'memory') → rag_agent
-        └──► orchestrator    (intent == 'multi')
+        ├──► orchestrator    (intent == 'multi')
+        └──► blocked_node    (intent == 'blocked')
         │
         ▼
-  writer_node → END
+  END (main.py checks the answer, then saves the turn)
         │
         ▼
   StreamingResponse (OpenAI-compatible SSE, chat.completion.chunk)
@@ -148,9 +149,9 @@ Key fields every node author must understand:
 | `metadata_filters`  | `dict`           | `triage_node`               | `rag_agent`                 |
 | `short_term_memory` | `list[dict]`     | `main.py` (pre-load)        | `rag_agent`, `memory_agent` |
 | `long_term_memory`  | `list[dict]`     | `main.py` (pre-load)        | `orchestrator`              |
-| `retrieved_chunks`  | `list[dict]`     | `rag_agent`                 | `writer_node`, citations    |
-| `final_answer`      | `str`            | `rag_agent` / `writer_node` | `main.py` → SSE             |
-| `citations`         | `list[dict]`     | `rag_agent`                 | `writer_node`               |
+| `retrieved_chunks`  | `list[dict]`     | `rag_agent`                 | citations                   |
+| `final_answer`      | `str`            | `rag_agent` / `orchestrator` / `blocked_node` | `main.py` → SSE |
+| `citations`         | `list[dict]`     | `rag_agent`                 | `main.py`                   |
 | `trace_id`          | `str`            | `main.py`                   | Langfuse                    |
 | `latency_ms`        | `dict[str, int]` | each node                   | `metrics` endpoint          |
 
@@ -164,7 +165,6 @@ Valid `intent` values: `"rag"`, `"memory"`, `"multi"`, `"blocked"`.
 | `rag_agent`         | `agents/nodes/rag_agent.py`    | Invokes `RagChain`, populates `retrieved_chunks`, `citations`, `final_answer` |
 | `memory_node`       | `agents/nodes/memory_node.py`  | Handles explicit memory read/write; chains into `rag_agent`                   |
 | `orchestrator_node` | `agents/nodes/orchestrator.py` | Merges multi-intent results via `MemoryManager`                               |
-| `writer_node`       | `agents/nodes/writer_node.py`  | Final answer formatting; may compress context                                 |
 
 All agents use the **same model**: `unsloth/gemma-4-E4B-it` via Unsloth Studio's OpenAI-compatible REST API. Agent differentiation is entirely through system prompt and tool access — not separate model instances.
 
@@ -221,7 +221,6 @@ Module-level singletons (LLM, embeddings, MemoryManager, RagChain) are initialis
 rag_agent_module.init(_embeddings)
 orch_module.memory_manager = manager
 mem_module.memory_manager = manager
-writer_module.memory_manager = manager
 ```
 
 Do **not** instantiate `ChatOpenAI`, `HuggingFaceEmbeddings`, or `MemoryManager` inside node files. Read env vars at module level only for the `Triage` class which has its own `_create_llm()` pattern — this is intentional.
@@ -330,7 +329,6 @@ Use these terms exactly. Do not drift to generic alternatives.
 | `rag_agent`         | The node that invokes `RagChain` and populates retrieved chunks                 |
 | `memory_node`       | The node that handles explicit memory read/write requests                       |
 | `orchestrator_node` | The node that merges results for multi-intent queries                           |
-| `writer_node`       | The final node; formats the answer before the graph ends                        |
 | `MemoryManager`     | The single interface to both short-term (Redis) and long-term (pgvector) memory |
 | `RagChain`          | The LCEL chain in `chain/rag_chain.py` — hybrid search + rerank + generate      |
 | `retrieved_chunks`  | The list of `{content, source, score, metadata}` dicts from RAG                 |

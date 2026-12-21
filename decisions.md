@@ -460,7 +460,7 @@ Convert any input-classifier exception into a blocked `classifier_error` verdict
 ## D-013: Check accumulated streamed output in configurable windows
 
 - Date: 2026-08-06
-- Status: Accepted on `feat/guardrails`
+- Status: Accepted on `feat/guardrails`. The unchecked-text tradeoffs and the retraction marker are superseded by D-038 and D-042.
 - Phase: Phase 4
 - Scope: `backend/main.py`, `backend/guardrails/classifier.py`, and `backend/evals/guardrail_runner.py`
 - Evidence: Commit `144dc24` and the current SSE generator
@@ -1550,3 +1550,172 @@ The gain in finding right posts holds on new questions.
 The gain on unanswerable questions seen on the development questions (8 against 7 of 15) does not hold: here the new setup is one question worse.
 Rejecting unanswerable questions is therefore about the same as before, roughly half.
 No setting was changed after this run.
+
+## D-038: Show the answer first, check each part, and withdraw the whole answer on a failure
+
+- Date: 2026-12-20.
+- Status: Implemented on `feat/phase4-guardrail-routing`.
+- Phase: Phase 4
+- Scope: `backend/main.py`, `backend/guardrails/output_window.py`, `backend/guardrails/classifier.py`, and `backend/tests/test_stream_outcomes.py`.
+- Supersedes: the "not checked" tradeoffs in D-013.
+- Rationale confidence: Verified for behavior and inferred for the cost figures.
+
+### Context
+
+D-013 sent every chunk before checking it.
+An answer shorter than one window was never checked, and neither was the last partial window.
+A leak that sat in the unchecked tail went out with no check at all.
+
+### Decision
+
+- Text is still sent as it is written, so the user sees the answer stream.
+- Each full window of new text is checked while the answer is still being written.
+- When the answer ends, the unchecked rest is checked as a final step, so every character is checked once.
+- Each check also reads the 200 characters before its new text, so a leak that crosses a window edge is still seen. `GUARDRAIL_OUTPUT_OVERLAP_CHARS` sets this.
+- If any check fails, or the check itself raises an error, writing stops and the whole answer is withdrawn.
+- A withdrawn answer ends with the `content_filter` finish reason and no marker text.
+- Static refusals from the blocked node are never sent to the checker.
+
+### Alternatives Considered
+
+- Hold the whole answer until it passes. Rejected because it removes streaming.
+- Withdraw only the block that failed. Rejected because the earlier blocks came from the same answer, and the user chose to withdraw everything.
+- Re-read the whole answer at each check. Rejected because the reading grows with the square of the length. An 8,000 character answer costs about 36,000 characters of reading that way and about 9,400 with the overlap.
+
+### Accepted Tradeoffs
+
+- Up to one window of text, plus whatever is written while a check runs, can reach the screen before a failure is known.
+- The window stays at 1,000 characters, borrowed from a documented limit of another vendor, until real answer lengths are measured.
+- A failing checker withdraws the answer, so a checker outage costs answers instead of letting them through.
+
+### Consequences
+
+- The window and overlap are the two numbers to tune once answer lengths are measured.
+- `flow.md` shows the check order.
+
+## D-039: Block answers that repeat the system instructions with a free check
+
+- Date: 2026-12-20.
+- Status: Implemented on `feat/phase4-guardrail-routing`.
+- Phase: Phase 4
+- Scope: `backend/guardrails/leak_check.py` and `backend/guardrails/classifier.py`.
+- Rationale confidence: Verified.
+
+### Decision
+
+- Before each model call, `check_output` compares the text with the system prompt and both guardrail prompts.
+- Eight matching words in a row block the text, with case and punctuation ignored. A block from this check uses the reason `leaked_prompt`.
+- The check can only add blocks. A text that passes it still goes to the model.
+- The sentence "I could not find enough information in the retrieved context." is exempt, because the system prompt tells the model to say it word for word.
+- The orchestrator prompt is not protected yet, because importing it into the classifier would be a circular import.
+
+### Evidence
+
+- The check found 0 matches on 135,000 real posts, so it does not block normal answers.
+
+### Consequences
+
+- A leak of the protected prompts is stopped without a model call and without waiting for a window to fill.
+- Protecting the orchestrator prompt is a later item.
+
+## D-040: Send a triage "blocked" intent to a refusal and accept only intents the graph can route
+
+- Date: 2026-12-20.
+- Status: Implemented on `feat/phase4-guardrail-routing`.
+- Phase: Phase 4
+- Scope: `backend/agents/graph.py` and `backend/agents/nodes/triage.py`.
+- Supersedes: the route table row in `flow.md` that sent `blocked` to the RAG agent.
+- Rationale confidence: Verified.
+
+### Decision
+
+- `route_query` returns `blocked` for that intent, and the graph sends it to the blocked node, which writes the static refusal.
+- A blocked question never reaches search or the answer model.
+- The triage model output is limited to `rag`, `memory`, `multi` and `blocked`, so any other value fails when it is read instead of being routed by accident.
+
+### Consequences
+
+- The input check still stops most bad questions first, so this path is a second layer.
+- "Withdrawn" applies only to an answer that was already started. A blocked question is stopped before any answer exists.
+
+## D-041: Save the turn only after the answer passes, and remove the writer node
+
+- Date: 2026-12-20.
+- Status: Implemented on `feat/phase4-guardrail-routing`.
+- Phase: Phase 4
+- Scope: `backend/agents/graph.py`, `backend/main.py`, and the deleted `backend/agents/nodes/writer_node.py`.
+- Rationale confidence: Verified.
+
+### Context
+
+The writer node saved the question and answer inside the graph.
+That ran before the last output check, so a withdrawn answer was already in memory and would be fed back to later questions.
+
+### Decision
+
+- Every path now ends the graph directly, and the writer node is deleted.
+- `generate` reads the final answer from the root `on_chain_end` event of the graph.
+- After all checks pass, `save_accepted_turn` appends the question and answer to short-term memory.
+- A withdrawn or cancelled answer saves nothing, neither the question nor the answer.
+- Static refusals are saved, as before.
+- The save has a ten second limit. A failure is logged and does not break the response.
+
+### Consequences
+
+- A save failure used to break the request and now only loses that turn.
+- Each path through the graph no longer shares one last node, so any new path must end the graph and rely on `generate` to save.
+
+## D-042: Show a withdrawn answer as a notice instead of matching marker text
+
+- Date: 2026-12-20.
+- Status: Implemented on `feat/phase4-guardrail-routing`. Not yet run against a live backend.
+- Phase: Phase 4
+- Scope: `frontend/app/api/chat/route.ts`, `frontend/components/ui/chat-container.tsx`, and `frontend/lib/mock.ts`.
+- Supersedes: the `[Response retracted` marker in D-022 and D-013.
+- Rationale confidence: Verified for types and lint, unverified in a browser against the backend.
+
+### Decision
+
+- The chat proxy turns the stream into lines of JSON: `{"token": ...}` for text and `{"withdrawn": true}` when the finish reason is `content_filter`.
+- The chat window reads those lines, clears the answer text on a withdrawal, and shows a notice that the safety check withdrew the answer.
+- No part of the answer text is matched against a marker string any more.
+
+### Consequences
+
+- A model that writes the old marker text can no longer fake or hide a withdrawal.
+- The frontend has no automated tests, so this path is checked by hand.
+
+## D-043: Send real sources with the stop chunk and delete the sample chips
+
+- Date: 2026-12-21.
+- Status: Implemented on `feat/phase4-guardrail-routing`. Checked against the running backend for three questions, not yet seen in the browser.
+- Phase: Phase 4
+- Scope: `backend/chain/sources.py` (new), `backend/agents/nodes/rag_agent.py`, `backend/main.py`, `frontend/app/api/chat/route.ts`, `frontend/lib/citations.ts` (new), `frontend/lib/mock.ts`, `frontend/components/ui/chat-container.tsx`, and `frontend/components/ui/citations.tsx`.
+- Supersedes: the placeholder chips in D-022 and its rejected alternative of sending citations from `backend/main.py`.
+- Comprehension gate: skipped at the user's request. The quiz was started and not finished.
+- Rationale confidence: Verified for behavior.
+
+### Context
+
+The chat window showed sample chips, picked from a fixed list, under every finished message.
+That included refusals, and the chips were not the posts the answer used.
+The backend kept only the title and score of each retrieved post, so it had no link to send.
+
+### Decision
+
+- `extract_citations` also keeps the post id. Every stored post is a Stack Overflow question, so the link is `https://stackoverflow.com/questions/<id>`.
+- `chain/sources.py:build_sources` turns the citations into `title`, `url` and `score`, one per post, in rank order.
+- The stop chunk carries them in a `citations` field. The field is left out when the list is empty.
+- The list is empty for a static refusal, for a withdrawn answer, and for an answer that contains the sentence "I could not find enough information in the retrieved context."
+- The chat proxy passes the list on as one line of JSON, `{"sources": [...]}`.
+- The chat window shows the chips it is sent. The sample list and `mockCitations` are deleted, including from the sample conversations.
+
+### Accepted Tradeoffs
+
+- The "found nothing" case is detected by matching one sentence of model output. If the model words the gap differently, the chips still show.
+- The chips list the posts that were retrieved, not the posts the answer actually used. A weak retrieval therefore shows weak sources. This is how the question "what does len([]) return" showed a post about a password cracker.
+
+### Consequences
+
+- The stream now has one extra field, so any other client of `/v1/chat/completions` can ignore or use it.
+- Source quality equals retrieval quality, which is the next topic.
