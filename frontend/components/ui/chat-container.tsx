@@ -23,13 +23,12 @@ import { useSidebar } from './app-sidebar';
 import { mockCitations, type Citation, type MockConversation } from '@/lib/mock';
 import { cn } from '@/lib/utils';
 
-const RETRACTION_MARKER = '[Response retracted';
-
 type Message = {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   error?: boolean;
+  withdrawn?: boolean;
   citations?: Citation[];
 };
 
@@ -37,7 +36,6 @@ type ParsedAssistantMessage = {
   thinking: string;
   answer: string;
   isThinkingOpen: boolean;
-  retracted: boolean;
 };
 
 const STARTER_PROMPTS = [
@@ -60,32 +58,27 @@ const STARTER_PROMPTS = [
 ];
 
 function parseAssistantMessage(content: string): ParsedAssistantMessage {
-  const retracted = content.includes(RETRACTION_MARKER);
-  const cleaned = content.replaceAll(/ ?\[Response retracted[^\]]*\]/g, '');
-
-  const thinkStart = cleaned.indexOf('<think>');
+  const thinkStart = content.indexOf('<think>');
 
   if (thinkStart === -1) {
-    return { thinking: '', answer: cleaned, isThinkingOpen: false, retracted };
+    return { thinking: '', answer: content, isThinkingOpen: false };
   }
 
   const thinkingContentStart = thinkStart + '<think>'.length;
-  const thinkEnd = cleaned.indexOf('</think>', thinkingContentStart);
+  const thinkEnd = content.indexOf('</think>', thinkingContentStart);
 
   if (thinkEnd === -1) {
     return {
-      thinking: cleaned.slice(thinkingContentStart).trim(),
-      answer: cleaned.slice(0, thinkStart).trim(),
+      thinking: content.slice(thinkingContentStart).trim(),
+      answer: content.slice(0, thinkStart).trim(),
       isThinkingOpen: true,
-      retracted,
     };
   }
 
   return {
-    thinking: cleaned.slice(thinkingContentStart, thinkEnd).trim(),
-    answer: `${cleaned.slice(0, thinkStart)}${cleaned.slice(thinkEnd + '</think>'.length)}`.trim(),
+    thinking: content.slice(thinkingContentStart, thinkEnd).trim(),
+    answer: `${content.slice(0, thinkStart)}${content.slice(thinkEnd + '</think>'.length)}`.trim(),
     isThinkingOpen: false,
-    retracted,
   };
 }
 
@@ -201,8 +194,9 @@ function AssistantMessage({
   onRegenerate: () => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const { thinking, answer, isThinkingOpen, retracted } =
-    parseAssistantMessage(message.content);
+  const { thinking, answer, isThinkingOpen } = parseAssistantMessage(
+    message.content,
+  );
 
   async function copyAnswer() {
     try {
@@ -244,11 +238,10 @@ function AssistantMessage({
     <div className="group/msg flex gap-3">
       <AssistantAvatar />
       <div className="min-w-0 flex-1 space-y-3 pt-0.5">
-        {retracted && !isStreaming && (
+        {message.withdrawn && !isStreaming && (
           <WarningBanner>
-            This answer was withheld because it triggered the output guardrail.
-            Rephrase the question or contact an administrator if you believe this
-            is a mistake.
+            This answer was withdrawn by the safety check. Rephrase the question
+            or contact an administrator if you believe this is a mistake.
           </WarningBanner>
         )}
         {thinking && (
@@ -435,7 +428,8 @@ export const ChatContainer = () => {
         id: `${conversation.id}-${i}`,
         role: m.role,
         content: m.content,
-        ...(m.role === 'assistant' && !m.retracted
+        withdrawn: m.withdrawn,
+        ...(m.role === 'assistant' && !m.withdrawn
           ? { citations: mockCitations(`${conversation.id}-${i}`) }
           : {}),
       })),
@@ -464,12 +458,19 @@ export const ChatContainer = () => {
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
+      let pending = '';
 
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        const token = decoder.decode(value, { stream: true });
-        if (token) {
+      function applyLine(line: string) {
+        if (!line.trim()) return;
+        const event: { token?: string; withdrawn?: boolean } = JSON.parse(line);
+        if (event.withdrawn) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId ? { ...m, content: '', withdrawn: true } : m,
+            ),
+          );
+        } else if (event.token) {
+          const token = event.token;
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantId ? { ...m, content: m.content + token } : m,
@@ -478,10 +479,20 @@ export const ChatContainer = () => {
         }
       }
 
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        pending += decoder.decode(value, { stream: true });
+        const lines = pending.split('\n');
+        pending = lines.pop() ?? '';
+        lines.forEach(applyLine);
+      }
+      applyLine(pending);
+
       // Placeholder until the backend emits citations in the stream payload
       setMessages((prev) =>
         prev.map((m) =>
-          m.id === assistantId && !m.error && !m.content.includes(RETRACTION_MARKER)
+          m.id === assistantId && !m.error && !m.withdrawn
             ? { ...m, citations: mockCitations(assistantId) }
             : m,
         ),

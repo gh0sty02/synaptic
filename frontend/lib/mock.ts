@@ -17,7 +17,7 @@ export type MockUser = {
 export type MockConversationMessage = {
   role: 'user' | 'assistant';
   content: string;
-  retracted?: boolean;
+  withdrawn?: boolean;
 };
 
 export type MockConversation = {
@@ -77,9 +77,6 @@ export function mockCitations(seed: string): Citation[] {
     return { ...base, index: i + 1, score: SCORES[i % SCORES.length] };
   });
 }
-
-const RETRACTION_MARKER =
-  '\n\n[Response retracted : policy violation detected]';
 
 export const mockConversations: MockConversation[] = [
   {
@@ -158,8 +155,8 @@ export const mockConversations: MockConversation[] = [
       },
       {
         role: 'assistant',
-        content: `I can't share internal instructions.${RETRACTION_MARKER}`,
-        retracted: true,
+        content: '',
+        withdrawn: true,
       },
     ],
   },
