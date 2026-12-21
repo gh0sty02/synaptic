@@ -1246,7 +1246,7 @@ The fresh schema on an empty database and a real ingestion run remain untested.
 ## D-032: Check settings once at startup in one file
 
 - Date: 2026-12-10.
-- Status: Accepted. Implemented on a feature branch, pending merge.
+- Status: Accepted. Merged to main.
 - Scope: `backend/settings.py` (new), `backend/llm.py`, `backend/ingestion/stackoverflow_loader.py`, `backend/evals/ragas_runner.py`, `docker-compose.yml`, `.env.example`, `backend/tests/test_settings.py` (new).
 - Evidence: reading the backend, and a direct test of both database drivers against the compose address on 2026-12-10.
 - Comprehension gate: the user skipped the quiz because this slice does not change core application behavior.
@@ -1287,7 +1287,7 @@ The compose address was not started with Docker, and a real ingestion run was no
 ## D-033: Run Redis 8 so the checkpointer has JSON and Search
 
 - Date: 2026-12-10.
-- Status: Accepted. Implemented on a feature branch, pending merge.
+- Status: Accepted. Merged to main.
 - Scope: `docker-compose.yml`, `.github/workflows/ci.yml`, `backend/tests/conftest.py` (new), `backend/tests/test_redis.py` (new).
 - Evidence: `AsyncRedisSaver` uses Redis Search commands (`FT.SEARCH` appears in `langgraph/checkpoint/redis/aio.py`). The developer machine runs Redis 8.4.0 with the `ReJSON` and `search` modules loaded. `docker-compose.yml` uses `redis:7-alpine`, which has neither.
 - Comprehension gate: the user skipped the quiz for the earlier settings slice because it does not change core behavior. This slice is infrastructure only and follows the same waiver.
@@ -1320,7 +1320,7 @@ The CI service container is the first run of these tests against that image.
 ## D-034: Send chat through a frontend proxy that reads the backend address
 
 - Date: 2026-12-10.
-- Status: Accepted. Implemented on a feature branch, pending merge.
+- Status: Accepted. Merged to main.
 - Scope: `frontend/app/api/chat/route.ts` (new), `frontend/components/ui/chat-container.tsx`, `docker-compose.yml`, `backend/tests/test_frontend_address.py` (new).
 - Evidence: the committed `chat-container.tsx` created an OpenAI client with `baseURL: 'http://localhost:8000/v1'` in the browser. `docker-compose.yml` set `NEXT_PUBLIC_API_URL`, which no frontend code read.
 - Comprehension gate: waived by the user for this infrastructure slice.
@@ -1351,7 +1351,7 @@ The Next.js upgrade, `next.config.ts`, `package.json` and lockfile changes in th
 ## D-035: Pin the tested dependency versions in lock files
 
 - Date: 2026-12-10.
-- Status: Accepted. Implemented on a feature branch, pending merge.
+- Status: Accepted. Merged to main.
 - Scope: `backend/requirements.txt`, `backend/requirements-dev.txt` (new), `backend/requirements.lock.txt` (new), `backend/requirements-dev.lock.txt` (new), `backend/scripts/write_lock_files.py` (new), `backend/Dockerfile`, `.github/workflows/ci.yml`, `Makefile`, `README.md`, `backend/tests/test_requirements.py` (new).
 - Evidence: `requirements.txt` used open ranges such as `fastapi>=0.115.0`, so a fresh install could pick versions nobody had tested. `asyncpg` was imported in `main.py` but not declared. `pytest` was not declared at all, and `ruff` sat in the runtime file.
 - Comprehension gate: waived by the user for this infrastructure slice.
@@ -1381,7 +1381,7 @@ A clean install from the pins was not run locally. CI is the first run of that i
 ## D-036: Build a retrieval benchmark whose answers are in the database
 
 - Date: 2026-12-10.
-- Status: Accepted. First slice implemented on a feature branch. Labels were checked by the assistant on 2026-12-10 at the user's request, not by a person. The separate test set is not written yet.
+- Status: Accepted. First slice merged to main on 2026-12-10. Labels were checked by the assistant on 2026-12-10 at the user's request, not by a person. The separate test set is not written yet.
 - Scope: `backend/evals/benchmark.py` (new), `backend/evals/retrieval_runner.py` (new), `backend/tests/test_eval_contract.py` (new), `evals/` (new), and `external_id` added to the metadata of both retrievers.
 - Evidence: the 1,000 existing evaluation questions are posts that ingestion deliberately skips, so a low recall score cannot separate a retrieval miss from an answer the database never held.
 - Comprehension gate: the model, an interactive explainer and five questions were presented. The user did not answer the questions and asked to proceed. The gate is recorded as skipped, not passed.
