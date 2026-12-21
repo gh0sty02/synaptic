@@ -1,6 +1,6 @@
 import logging
 import re
-from typing import Any
+from typing import Any, Literal
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langfuse import observe
@@ -67,7 +67,7 @@ Return ONLY valid JSON matching the schema. No explanation, no extra text.
 
 
 class TriageOutput(BaseModel):
-    intent: str
+    intent: Literal["rag", "memory", "multi", "blocked"]
     metadata_filters: dict[str, Any]
 
 
