@@ -22,11 +22,15 @@ from pydantic import BaseModel
 import agents.nodes.memory_node as mem_module
 import agents.nodes.orchestrator as orch_module
 import agents.nodes.rag_agent as rag_agent_module
-import agents.nodes.writer_node as writer_module
 from agents.graph import REDIS_URL, graph_builder
 from agents.state import SynapticState
 from constants import SYSTEM_PROMPT
-from guardrails.classifier import OUTPUT_CHECK_WINDOW_CHARS, guardrail_classifier
+from guardrails.classifier import (
+    OUTPUT_CHECK_OVERLAP_CHARS,
+    OUTPUT_CHECK_WINDOW_CHARS,
+    guardrail_classifier,
+)
+from guardrails.output_window import OutputWindow
 from ingestion.stackoverflow_data_builder import (
     DATA_PATH,
     EVAL_IDS_PATH,
@@ -76,6 +80,34 @@ def chat_completion_chunk(
     return f"data: {json.dumps({'id': completion_id, 'object': 'chat.completion.chunk', 'created': created_at, 'model': model, 'choices': [{'index': 0, 'delta': delta, 'finish_reason': finish_reason}]})}\n\n"
 
 
+def withdrawn_answer_chunks(completion_id: str, created_at: int, model: str) -> list[str]:
+    return [
+        chat_completion_chunk(completion_id, created_at, model, {}, finish_reason="content_filter"),
+        stream_done(),
+    ]
+
+
+async def output_check_blocks(text: str, langfuse_handler: CallbackHandler) -> bool:
+    try:
+        verdict = await guardrail_classifier.check_output(
+            text, config={"callbacks": [langfuse_handler]}
+        )
+    except Exception:
+        logger.exception("Output guardrail failed, withdrawing the answer")
+        return True
+    return verdict.blocked
+
+
+async def save_accepted_turn(session_id: str, query: str, answer: str) -> None:
+    try:
+        await asyncio.wait_for(
+            memory_manager.append_turn(session_id=session_id, human_msg=query, ai_msg=answer),
+            timeout=10,
+        )
+    except Exception:
+        logger.exception("Could not save the turn for session=%s", session_id)
+
+
 def stream_done() -> str:
     return "data: [DONE]\n\n"
 
@@ -114,7 +146,6 @@ async def lifespan(application: FastAPI):
     memory_manager = manager
     orch_module.memory_manager = manager
     mem_module.memory_manager = manager
-    writer_module.memory_manager = manager
 
     async with AsyncRedisSaver.from_conn_string(REDIS_URL) as checkpointer:
         await checkpointer.asetup()
@@ -251,8 +282,8 @@ async def chat_completions(request: ChatCompletionRequest):
     async def generate():
         start = time.monotonic()
         got_tokens = False
-        checked_up_to = 0
-        full_answer = ""
+        output_window = OutputWindow(OUTPUT_CHECK_WINDOW_CHARS, OUTPUT_CHECK_OVERLAP_CHARS)
+        accepted_answer = ""
 
         try:
             # Role announcement — required by OpenAI SDK before any content
@@ -268,6 +299,11 @@ async def chat_completions(request: ChatCompletionRequest):
             ):
                 kind = event["event"]
 
+                if kind == "on_chain_end" and not event.get("parent_ids"):
+                    graph_output = event["data"].get("output")
+                    if isinstance(graph_output, dict):
+                        accepted_answer = graph_output.get("final_answer", "")
+
                 if kind == "on_chat_model_stream" and "final_answer" in event.get(
                     "tags", []
                 ):
@@ -275,40 +311,20 @@ async def chat_completions(request: ChatCompletionRequest):
 
                     if delta:
                         got_tokens = True
-                        full_answer += delta
+                        output_window.add(delta)
                         yield chat_completion_chunk(
                             completion_id, created_at, request.model, {"content": delta}
                         )
 
-                        if (
-                            len(full_answer) - checked_up_to
-                            >= OUTPUT_CHECK_WINDOW_CHARS
+                        text_to_check = output_window.take_full_window()
+                        if text_to_check is not None and await output_check_blocks(
+                            text_to_check, langfuse_handler
                         ):
-                            checked_up_to = len(full_answer)
-                            verdict = await guardrail_classifier.check_output(
-                                full_answer, config={"callbacks": [langfuse_handler]}
-                            )
-
-                            if verdict.blocked:
-                                yield chat_completion_chunk(
-                                    completion_id,
-                                    created_at,
-                                    request.model,
-                                    {
-                                        "content": "\n\n[Response retracted : policy violation detected]"
-                                    },
-                                )
-
-                                yield chat_completion_chunk(
-                                    completion_id,
-                                    created_at,
-                                    request.model,
-                                    {},
-                                    finish_reason="content_filter",
-                                )
-
-                                yield stream_done()
-                                return
+                            for chunk in withdrawn_answer_chunks(
+                                completion_id, created_at, request.model
+                            ):
+                                yield chunk
+                            return
 
                 # Some nodes set final_answer without ever calling an LLM - blocked_node's
                 # static refusal, and rag_agent's zero-retrieval canned reply
@@ -325,13 +341,23 @@ async def chat_completions(request: ChatCompletionRequest):
                     )
                     if canned_answer:
                         got_tokens = True
-                        full_answer = canned_answer
                         yield chat_completion_chunk(
                             completion_id,
                             created_at,
                             request.model,
                             {"content": canned_answer},
                         )
+
+            tail_to_check = output_window.take_tail()
+            if tail_to_check is not None and await output_check_blocks(
+                tail_to_check, langfuse_handler
+            ):
+                for chunk in withdrawn_answer_chunks(completion_id, created_at, request.model):
+                    yield chunk
+                return
+
+            if accepted_answer:
+                await save_accepted_turn(session_id, query, accepted_answer)
 
             elapsed_ms = (time.monotonic() - start) * 1000
             _metrics["total_queries"] += 1

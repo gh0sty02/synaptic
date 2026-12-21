@@ -8,7 +8,6 @@ from .nodes.memory_node import memory_node
 from .nodes.orchestrator import orchestrator_node
 from .nodes.rag_agent import rag_agent
 from .nodes.triage import triage_node
-from .nodes.writer_node import writer_node
 from .state import SynapticState
 
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
@@ -26,6 +25,8 @@ def route_query(state: SynapticState) -> str:
     Returns a node name that matches the keys in add_conditional_edges.
     """
     intent = state.get("intent", "rag")
+    if intent == "blocked":
+        return "blocked"
     if intent == "memory":
         return "memory_agent"
     if intent == "multi":
@@ -43,7 +44,6 @@ graph.add_node("triage", triage_node)
 graph.add_node("rag_agent", rag_agent)
 graph.add_node("memory_agent", memory_node)
 graph.add_node("orchestrator", orchestrator_node)
-graph.add_node("writer_node", writer_node)
 
 graph.set_entry_point("guardrail")
 
@@ -57,18 +57,18 @@ graph.add_conditional_edges(
     "triage",
     route_query,
     {
+        "blocked": "blocked",
         "rag_agent": "rag_agent",
         "memory_agent": "memory_agent",
         "orchestrator": "orchestrator",
     },
 )
 
-# All agent paths converge on writer_node → END
-graph.add_edge("blocked", "writer_node")
-graph.add_edge("rag_agent", "writer_node")
+# Every path ends the graph. main.py saves the turn after the answer passes its checks.
+graph.add_edge("blocked", END)
+graph.add_edge("rag_agent", END)
 graph.add_edge("memory_agent", "rag_agent")
-graph.add_edge("orchestrator", "writer_node")
-graph.add_edge("writer_node", END)
+graph.add_edge("orchestrator", END)
 
 # ── Compile ───────────────────────────────────────────────────────────────────
 # graph_builder is compiled in main.py lifespan with AsyncRedisSaver
