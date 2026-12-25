@@ -1,0 +1,352 @@
+[
+  {
+    "question": "Difference in binding a factory returning a promise and a provider",
+    "top1_title": "The execution order of the promise according to the return type 2",
+    "top1_sim": 0.6439156992349988,
+    "gap_1_2": 0.016144598296306545,
+    "is_relevant": false
+  },
+  {
+    "question": "How to reorder numbers in a set in Python so that the set's numbers are increasing?",
+    "top1_title": "How can I reorder a list in python?",
+    "top1_sim": 0.755734499563242,
+    "gap_1_2": 0.07561503550099591,
+    "is_relevant": false
+  },
+  {
+    "question": "Join multiple objects with one to many relationship",
+    "top1_title": "2 one-to-many instead of 1 many-to-many",
+    "top1_sim": 0.7383113508584005,
+    "gap_1_2": 0.03134181031385341,
+    "is_relevant": false
+  },
+  {
+    "question": "Issue with lower SQL function in GridDB",
+    "top1_title": "Under what circumstances will `LOWER` in Postgres fail for non-English language?",
+    "top1_sim": 0.6362954950320299,
+    "gap_1_2": 0.013132917881021777,
+    "is_relevant": false
+  },
+  {
+    "question": "Increase row height of Excel cell (merged cell & text wrapped), if cell has multiple lines",
+    "top1_title": "Line height in fpdf multicell",
+    "top1_sim": 0.7005294849854135,
+    "gap_1_2": 0.009919836547743532,
+    "is_relevant": false
+  },
+  {
+    "question": "Guard doesn't redirect when logged in",
+    "top1_title": "Angular SSR: CanActivate Guard Redirects to Error Page Before Loading Target Component",
+    "top1_sim": 0.6821257058915092,
+    "gap_1_2": 0.041350648348716046,
+    "is_relevant": true
+  },
+  {
+    "question": "How to enable liquid glass (iOS 26) for bottom tabs in react native with CLI (without expo)",
+    "top1_title": "How to implement iOS 26 Liquid Glass tab bar with separate floating action button?",
+    "top1_sim": 0.7712981093063668,
+    "gap_1_2": 0.02050117985421185,
+    "is_relevant": false
+  },
+  {
+    "question": "Trigger ViewModel update deep inside navigation stack",
+    "top1_title": "Controlling navigation from viewmodel",
+    "top1_sim": 0.6796889087968027,
+    "gap_1_2": 0.019031278423113696,
+    "is_relevant": true
+  },
+  {
+    "question": "How to mutate variable according the difference of to characters",
+    "top1_title": "Count number of characters with column name in dynamic variable",
+    "top1_sim": 0.6487166067677467,
+    "gap_1_2": 0.004114057525245074,
+    "is_relevant": false
+  },
+  {
+    "question": "Using import aliases in Playwright files",
+    "top1_title": "Import aliasing won't work in Vite (React, Typescript) boilerplate",
+    "top1_sim": 0.650607259796608,
+    "gap_1_2": 0.013364436779404354,
+    "is_relevant": false
+  },
+  {
+    "question": "Why does Gmail API override the Date header even with internalDateSource: 'dateHeader' and deleted: true in users.messages.insert?",
+    "top1_title": "Why the current year in the date saved as 3912?",
+    "top1_sim": 0.7068223118675079,
+    "gap_1_2": 0.010863593708298369,
+    "is_relevant": false
+  },
+  {
+    "question": "Allow the answer of multiple question rows and multiple answers without null unless the question isn't answered",
+    "top1_title": "SQL Query - Ignore row if data is null for multiple rows on single condition",
+    "top1_sim": 0.6794162835828036,
+    "gap_1_2": 0.044469297350370196,
+    "is_relevant": false
+  },
+  {
+    "question": "Denominator in tbl_hierarchical tables with tbl_merge",
+    "top1_title": "Anyway to do `tbl_hierarchical`-like analysis table in call of `tbl_summary`?",
+    "top1_sim": 0.6774265814380931,
+    "gap_1_2": 0.023140812535239474,
+    "is_relevant": false
+  },
+  {
+    "question": "Oracle SQL hierarchical query to trace cable segments",
+    "top1_title": "Oracle Hierarchical query with multiple Parent Levels : how to get required details",
+    "top1_sim": 0.683186400750172,
+    "gap_1_2": 0.027320208695969295,
+    "is_relevant": false
+  },
+  {
+    "question": "File read/write with Avalonia WebAssembly",
+    "top1_title": "How can I read and write a file in Malbolge?",
+    "top1_sim": 0.5919015918972786,
+    "gap_1_2": 0.015651581745700582,
+    "is_relevant": false
+  },
+  {
+    "question": "GeoJSON displayed when checkbox is checked in flutter_map",
+    "top1_title": "Google Maps InfoWindow Not Showing on Marker Tap in Flutter",
+    "top1_sim": 0.6702933878257377,
+    "gap_1_2": 0.02191139799143993,
+    "is_relevant": false
+  },
+  {
+    "question": "Using input signals directly vs. making computed signals",
+    "top1_title": "How should I take a matrix from input?",
+    "top1_sim": 0.6526588981789699,
+    "gap_1_2": 0.00026734994093535747,
+    "is_relevant": false
+  },
+  {
+    "question": "Unable to submit (resubmit?) use case for Claude model access",
+    "top1_title": "ASP.NET MVC UpdateModel throws exception: \"Model could not be updated\"",
+    "top1_sim": 0.597927524870913,
+    "gap_1_2": 0.007751760567331845,
+    "is_relevant": false
+  },
+  {
+    "question": "False output with datetime week and isocalendar()",
+    "top1_title": "How can I get the date from weeknr and year using strptime",
+    "top1_sim": 0.6651642484561613,
+    "gap_1_2": 0.029968421820716018,
+    "is_relevant": true
+  },
+  {
+    "question": "Forward string literal to consteval function",
+    "top1_title": "(Reverse) forwarding consteval-ness of constructor with perfect forwarding",
+    "top1_sim": 0.6365204085273861,
+    "gap_1_2": 0.032467071433349814,
+    "is_relevant": false
+  },
+  {
+    "question": "How to display a View for selected item in LazyVGrid under a row where that grid is presented?",
+    "top1_title": "Datagrid MVVM Scroll into view",
+    "top1_sim": 0.6489073139679459,
+    "gap_1_2": 0.015869185667136465,
+    "is_relevant": false
+  },
+  {
+    "question": "Storing a container of callbacks to different caller types without polymorphism or std function",
+    "top1_title": "Container of std::variant of callable objects with bound parameters w/o using dynamic memory",
+    "top1_sim": 0.6933285780741333,
+    "gap_1_2": 0.0017443775500899372,
+    "is_relevant": true
+  },
+  {
+    "question": "Copy data from one sheet to another, overwriting already entered data",
+    "top1_title": "Transfer data with GOOGLE SHEETS",
+    "top1_sim": 0.6996437723338645,
+    "gap_1_2": 0.031257901187535575,
+    "is_relevant": true
+  },
+  {
+    "question": "How to share a node script and run it from a shared github workflow",
+    "top1_title": "How to push a Jenkins shared library file(s) to the Git repo?",
+    "top1_sim": 0.6532601866029842,
+    "gap_1_2": 0.01050748569798765,
+    "is_relevant": false
+  },
+  {
+    "question": "Imported rowing data and trying to reformat into MM:SS.MS format (minutes:seconds.milliseconds)",
+    "top1_title": "How do I convert milliseconds to minutes and seconds?",
+    "top1_sim": 0.7019468531426287,
+    "gap_1_2": 0.04246115254935734,
+    "is_relevant": true
+  },
+  {
+    "question": "SQL Rounded Months calculations",
+    "top1_title": "Calculate days of month",
+    "top1_sim": 0.6852227065897251,
+    "gap_1_2": 0.0010798575720891712,
+    "is_relevant": false
+  },
+  {
+    "question": "AWS Fargate: PHP file not be served",
+    "top1_title": "file does not exist c:/wamp/www/favicon.ico in apache error_log",
+    "top1_sim": 0.6391967273663646,
+    "gap_1_2": 0.008878953330755057,
+    "is_relevant": false
+  },
+  {
+    "question": "C++ polymorphism across boundaries in shared libraries",
+    "top1_title": "what are Parametric and Inclusion polymorphism in C++",
+    "top1_sim": 0.7062987366754168,
+    "gap_1_2": 0.007299620563000486,
+    "is_relevant": false
+  },
+  {
+    "question": "Cant seem to get Association to auto populate",
+    "top1_title": "Why isn't my ExtJS Store Association Working",
+    "top1_sim": 0.6338400496501458,
+    "gap_1_2": 0.0021163473321058612,
+    "is_relevant": true
+  },
+  {
+    "question": "PHP Equivalent of Mysql inet6_aton() function",
+    "top1_title": "INET_ATON() and INET_NTOA() in PHP?",
+    "top1_sim": 0.6840731247174703,
+    "gap_1_2": 0.033157911147823405,
+    "is_relevant": true
+  },
+  {
+    "question": "How do I make my dialog-modal open a different modal for every link with the \u201cdata-open-modal\u201d code?",
+    "top1_title": "Twitter bootstrap - open modal over an already opened modal",
+    "top1_sim": 0.748479227499688,
+    "gap_1_2": 0.02212893254639292,
+    "is_relevant": false
+  },
+  {
+    "question": "Why is a lambda expression not just the syntactic sugar of a functor?",
+    "top1_title": "Lambda expression syntactic sugar?",
+    "top1_sim": 0.7902048409855352,
+    "gap_1_2": 0.0279125172377791,
+    "is_relevant": true
+  },
+  {
+    "question": "How to join two tables, concat_group, then group by count of that concat_group value?",
+    "top1_title": "SQL How to total group by 2 tables",
+    "top1_sim": 0.7353070913007888,
+    "gap_1_2": 0.010274260980592587,
+    "is_relevant": true
+  },
+  {
+    "question": "How do I hide (or recolor) the default selection highlight in a UIPickerView that I embed in SwiftUI?",
+    "top1_title": "how to hide selection on UITableview?",
+    "top1_sim": 0.7650252997243558,
+    "gap_1_2": 0.025906041367516952,
+    "is_relevant": false
+  },
+  {
+    "question": "How to add received data in blade to public_path() function in Laravel?",
+    "top1_title": "Laravel javascript variable get in blade file",
+    "top1_sim": 0.6378356879617784,
+    "gap_1_2": 0.013421090494146526,
+    "is_relevant": false
+  },
+  {
+    "question": "ORA-01036 error on executemany() oracledb in Python UPDATE query",
+    "top1_title": "SQL command works fine when run manually (SQL Developer) but gives ORA-00922 in Python's oracledb module",
+    "top1_sim": 0.6959599570538318,
+    "gap_1_2": 0.0075370291455703065,
+    "is_relevant": false
+  },
+  {
+    "question": "How to Update an Immutable Signal Object which is itself a AppComponent Property?",
+    "top1_title": "Angular signals: how to update an item within an array which is the property of an object?",
+    "top1_sim": 0.6791539650576006,
+    "gap_1_2": 0.019084908151538627,
+    "is_relevant": true
+  },
+  {
+    "question": "How does `template for` iteration work in C++26?",
+    "top1_title": "Template function, VS 2022 compiler seems to only implement argument version that was called first",
+    "top1_sim": 0.7025182937945459,
+    "gap_1_2": 0.002655203164006803,
+    "is_relevant": false
+  },
+  {
+    "question": "Making a class unittestable",
+    "top1_title": "PHPUnit Test Question - How to Unit test my class",
+    "top1_sim": 0.7042709636558447,
+    "gap_1_2": 0.033844877604569445,
+    "is_relevant": true
+  },
+  {
+    "question": "How to publish a Blazor web app to IIS 8.5?",
+    "top1_title": "Blazor App on IIS does not work on recent IOS",
+    "top1_sim": 0.6745816619905671,
+    "gap_1_2": 0.004767779610710843,
+    "is_relevant": false
+  },
+  {
+    "question": "How to redraw canvas every time a react state variable changes and then stop it based on a condition using the same state?",
+    "top1_title": "How not to re-render the canvas once state changes?",
+    "top1_sim": 0.7779705740600479,
+    "gap_1_2": 0.07589694554274973,
+    "is_relevant": false
+  },
+  {
+    "question": "How to use shell-assignment operator with gmake?",
+    "top1_title": "How do I initialize a CMake variable with the result of a shell command",
+    "top1_sim": 0.6068166604380164,
+    "gap_1_2": 0.0054224818073338454,
+    "is_relevant": false
+  },
+  {
+    "question": "Read-and-validate istream equivalent to fscanf",
+    "top1_title": "What is the modern equivalent (C++) style for the older (C-like) fscanf method?",
+    "top1_sim": 0.5759034090039963,
+    "gap_1_2": 0.0016487843466574947,
+    "is_relevant": true
+  },
+  {
+    "question": "In kernel development, why do developers avoid pasting in high level libraries directly to the kernel?",
+    "top1_title": "Why keep code behind 'clean' and do everything in XAML?",
+    "top1_sim": 0.6670719185022371,
+    "gap_1_2": 0.005249199105278657,
+    "is_relevant": false
+  },
+  {
+    "question": "combining JSON strings into one JSON array",
+    "top1_title": "jsonata merge two arrays to single array of object",
+    "top1_sim": 0.7225582868103838,
+    "gap_1_2": 0.006748975399542223,
+    "is_relevant": true
+  },
+  {
+    "question": "How to combine two queries keeping all results from one",
+    "top1_title": "How to combine results of two queries into a single dataset",
+    "top1_sim": 0.7401849165036538,
+    "gap_1_2": 0.005131695063096298,
+    "is_relevant": true
+  },
+  {
+    "question": "How to effciently add a field of the same repeated value to a struct array",
+    "top1_title": "Updating one field in every element of a Matlab struct array",
+    "top1_sim": 0.6706236868486464,
+    "gap_1_2": 0.029923154351034875,
+    "is_relevant": true
+  },
+  {
+    "question": "How can I get the image background color even if there are more colors on the image?",
+    "top1_title": "main color detection in Python",
+    "top1_sim": 0.7320546126678029,
+    "gap_1_2": 0.0019186311994868754,
+    "is_relevant": false
+  },
+  {
+    "question": "C# LINQ Query WHERE Record ID IN list of IDs from another table",
+    "top1_title": "linq query to join two tables and get the count from one table values from the other",
+    "top1_sim": 0.7312003396556523,
+    "gap_1_2": 0.0042566391956586624,
+    "is_relevant": false
+  },
+  {
+    "question": "Chunk insert using Dapper of 5000 rows did not have any performance improvement over inserting row by row",
+    "top1_title": "How to make insert rows faster above specific cell?",
+    "top1_sim": 0.6758275119269889,
+    "gap_1_2": 0.006553113902636243,
+    "is_relevant": false
+  }
+]

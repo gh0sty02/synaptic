@@ -1,0 +1,22 @@
+{
+  "commit": "b519c2e",
+  "sample_size": 50,
+  "arms": {
+    "fulltext": {
+      "zero_doc_questions": 42,
+      "zero_doc_rate": 0.84,
+      "avg_docs_per_question": 0.48,
+      "avg_sparse_dense_overlap": 0.25,
+      "p50_latency_s": 0.02120477200151072,
+      "p95_latency_s": 0.035708602001250256
+    },
+    "bm25": {
+      "zero_doc_questions": 5,
+      "zero_doc_rate": 0.1,
+      "avg_docs_per_question": 13.4,
+      "avg_sparse_dense_overlap": 0.25477072310405646,
+      "p50_latency_s": 0.03227092199813342,
+      "p95_latency_s": 0.04469381300077657
+    }
+  }
+}

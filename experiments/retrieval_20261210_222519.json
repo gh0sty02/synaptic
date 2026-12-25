@@ -1,0 +1,4183 @@
+{
+  "run_at": "2026-12-10T22:25:19",
+  "questions_file": "queries.test.jsonl",
+  "questions_hash": "c1cd00e2f1e7f0fa38381e81cc8df468a1f6e1dc0d8102ee58a6489da10b533a",
+  "corpus": {
+    "indexed_documents": 132974,
+    "content_hash": "09fba3e453e4229a0f38ef0450bbcfe7",
+    "embeddings": [
+      "nomic-ai/nomic-embed-text-v1.5 1.5"
+    ]
+  },
+  "retrieval": {
+    "embedding_model": "nomic-ai/nomic-embed-text-v1.5",
+    "bm25_top_k": 20,
+    "bm25_min_score": 0.0,
+    "dense_top_k": 100,
+    "dense_similarity_cutoff": 0.35,
+    "final_top_k": 3,
+    "reranker_model": "Alibaba-NLP/gte-reranker-modernbert-base",
+    "reranker_max_length": 1024,
+    "rerank_score_cutoff": 0.82
+  },
+  "working_tree": {
+    "commit": "ee31011a21c3e174177a83fb2a15cf005ea9f5b0",
+    "uncommitted_changes": true
+  },
+  "summary": {
+    "counts": {
+      "total": 50,
+      "scored": 50,
+      "failed": 0,
+      "labels_checked_by": {
+        "assistant": 50
+      }
+    },
+    "overall": {
+      "bm25": {
+        "found_any": 0.65,
+        "recall_at_20": 0.65,
+        "recall_at_5": 0.475,
+        "reciprocal_rank": 0.4174
+      },
+      "dense": {
+        "found_any": 0.875,
+        "recall_at_20": 0.8,
+        "recall_at_5": 0.7,
+        "reciprocal_rank": 0.5137
+      },
+      "candidates": {
+        "found_any": 0.925,
+        "recall": 0.925
+      },
+      "final": {
+        "found_any": 0.875,
+        "recall": 0.875,
+        "reciprocal_rank": 0.8125
+      }
+    },
+    "by_slice": {
+      "identifier": {
+        "bm25": {
+          "found_any": 1.0,
+          "recall_at_20": 1.0,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "found_any": 1.0,
+          "recall_at_20": 1.0,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      },
+      "paraphrase": {
+        "bm25": {
+          "found_any": 0.6111,
+          "recall_at_20": 0.6111,
+          "recall_at_5": 0.4167,
+          "reciprocal_rank": 0.3527
+        },
+        "dense": {
+          "found_any": 0.8611,
+          "recall_at_20": 0.7778,
+          "recall_at_5": 0.6667,
+          "reciprocal_rank": 0.4782
+        },
+        "candidates": {
+          "found_any": 0.9167,
+          "recall": 0.9167
+        },
+        "final": {
+          "found_any": 0.8611,
+          "recall": 0.8611,
+          "reciprocal_rank": 0.7917
+        }
+      },
+      "version": {
+        "bm25": {
+          "found_any": 1.0,
+          "recall_at_20": 1.0,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "found_any": 1.0,
+          "recall_at_20": 1.0,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 0.6667
+        },
+        "candidates": {
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    "absent": {
+      "questions": 10,
+      "returned_nothing": 5
+    }
+  },
+  "results": [
+    {
+      "query_id": "test-001",
+      "query": "now that I write React components with the class keyword, where do methods go that should be called on the component itself rather than an instance?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 5.878,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79645008",
+            "29074690",
+            "30720620",
+            "78705238",
+            "79294016",
+            "79117937",
+            "34299460",
+            "79582226",
+            "29622710",
+            "78991374",
+            "31556450",
+            "30477370",
+            "79157086",
+            "26694570",
+            "79171875",
+            "78900961",
+            "4609360",
+            "8690900",
+            "79392485",
+            "79378064"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "26694570",
+            "79645008",
+            "78900961",
+            "79280920",
+            "79228735",
+            "27926690",
+            "2527830",
+            "78705238",
+            "29074690",
+            "37993680",
+            "31556450",
+            "30477370",
+            "79253643",
+            "29873730",
+            "29433130",
+            "79041591",
+            "79294016",
+            "26251990",
+            "79410098",
+            "2788960"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.06666666666666667
+        },
+        "candidates": {
+          "returned": 52,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "30720620",
+            "79645008",
+            "692040"
+          ],
+          "found_any": 0.0,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0
+        }
+      }
+    },
+    {
+      "query_id": "test-002",
+      "query": "why is a database table limited to a single main key?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.271,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "23977850",
+            "78954375",
+            "79742242",
+            "7126350",
+            "4737190",
+            "5249240",
+            "6668360",
+            "79260392",
+            "79406706",
+            "3823110",
+            "79621353",
+            "2691580",
+            "16435390",
+            "79547796",
+            "1102590",
+            "18447380",
+            "1744190",
+            "79022382",
+            "78880426",
+            "78940628"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.25
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "7126350",
+            "4621450",
+            "831850",
+            "12679940",
+            "2008260",
+            "2973420",
+            "1879600",
+            "20404730",
+            "2962900",
+            "79220911",
+            "166750",
+            "18680680",
+            "1071180",
+            "6154730",
+            "79516412",
+            "38870",
+            "5600",
+            "79462083",
+            "386040",
+            "11966420"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 58,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "7126350",
+            "2008260",
+            "831850"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-003",
+      "query": "I want to use something from the newest iPhone OS without cutting off people on older versions. Is that possible?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.136,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "11002820",
+            "79407749",
+            "6097240",
+            "3747360",
+            "6355890",
+            "78857584",
+            "6634330",
+            "8286120",
+            "6317980",
+            "12474870",
+            "3027120",
+            "79700194",
+            "26637260",
+            "5346250",
+            "19495610",
+            "1778670",
+            "24172860",
+            "79632798",
+            "18259790",
+            "18306750"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.09090909090909091
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "3027120",
+            "6814750",
+            "220630",
+            "3747360",
+            "79585680",
+            "6095930",
+            "19193820",
+            "932480",
+            "18991330",
+            "7542480",
+            "79035041",
+            "14138730",
+            "79519638",
+            "7634680",
+            "1536400",
+            "3295820",
+            "1861360",
+            "2583920",
+            "4952820",
+            "5963880"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 56,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "3747360",
+            "3027120",
+            "78857584"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 0.5
+        }
+      }
+    },
+    {
+      "query_id": "test-004",
+      "query": "why does the C# compiler refuse an unset variable inside a method but only warn when a class member is never given a value?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.389,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "1711990",
+            "5961740",
+            "14547370",
+            "8005250",
+            "79461292",
+            "28914400",
+            "78703729",
+            "79451385",
+            "382480",
+            "16061970",
+            "14463580",
+            "8406800",
+            "15685550",
+            "21392550",
+            "39669720",
+            "79137544",
+            "79734297",
+            "17529220",
+            "32715610",
+            "7538820"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79561049",
+            "238660",
+            "1413210",
+            "7434880",
+            "1468170",
+            "9233000",
+            "643050",
+            "7400270",
+            "9002790",
+            "79631972",
+            "33014900",
+            "3648070",
+            "78764874",
+            "20933160",
+            "79585080",
+            "79277876",
+            "6525950",
+            "79466623",
+            "709740",
+            "78645281"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        "candidates": {
+          "returned": 60,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "1413210",
+            "78764874",
+            "79277876"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-005",
+      "query": "what is the difference between the C# keywords that let a method change the variable the caller passed in?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.335,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "13060",
+            "4240620",
+            "3768860",
+            "79517126",
+            "1604270",
+            "2069010",
+            "18615300",
+            "24350000",
+            "2835070",
+            "79515343",
+            "15596030",
+            "26917240",
+            "9494380",
+            "28059140",
+            "3346450",
+            "4794700",
+            "78966250",
+            "22096880",
+            "14995870",
+            "4073970"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79558544",
+            "914280",
+            "13060",
+            "1681930",
+            "79404427",
+            "2024450",
+            "1920790",
+            "22406530",
+            "2696660",
+            "20633980",
+            "18815600",
+            "78891917",
+            "79346708",
+            "79631972",
+            "11935140",
+            "2324790",
+            "7434880",
+            "31875810",
+            "14175850",
+            "79466623"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        "candidates": {
+          "returned": 59,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "13060",
+            "2024450",
+            "11935140"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-006",
+      "query": "can people using my Maven project template choose which sub-modules get generated?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.199,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "2585220",
+            "16799710",
+            "2387920",
+            "3384370",
+            "12305190",
+            "79313404",
+            "9661540",
+            "1399240",
+            "8634010",
+            "3157240",
+            "79183491",
+            "7544330",
+            "26691750",
+            "5170620",
+            "6306200",
+            "7483150",
+            "765060",
+            "78871878",
+            "79318927",
+            "12375090"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "2387920",
+            "10053270",
+            "78982699",
+            "34735040",
+            "3384370",
+            "3509690",
+            "4150180",
+            "8304110",
+            "11524790",
+            "174560",
+            "7544330",
+            "1323030",
+            "7139560",
+            "765060",
+            "9661540",
+            "79183491",
+            "9435460",
+            "11099700",
+            "4155590",
+            "4121010"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.25
+        },
+        "candidates": {
+          "returned": 52,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "34735040",
+            "10053270",
+            "78982699"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-007",
+      "query": "when a database operation in Entity Framework is retried automatically, does it matter whether each attempt gets a brand new context?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.357,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78737517",
+            "78863162",
+            "19108680",
+            "22791170",
+            "6131840",
+            "7731130",
+            "78751669",
+            "3579230",
+            "79704705",
+            "78862527",
+            "79457816",
+            "79473778",
+            "78940628",
+            "78836133",
+            "3611520",
+            "79519483",
+            "79301448",
+            "22592770",
+            "1063730",
+            "38192450"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.1111111111111111
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "27061960",
+            "79704705",
+            "19108680",
+            "21555070",
+            "79416242",
+            "10777630",
+            "79476418",
+            "7863270",
+            "1063730",
+            "8688170",
+            "13515190",
+            "3552000",
+            "5396290",
+            "824330",
+            "22171220",
+            "5414130",
+            "6033390",
+            "1070040",
+            "517600",
+            "78855209"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.5
+        },
+        "candidates": {
+          "returned": 54,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79704705",
+            "79416242",
+            "1063730"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-008",
+      "query": "in behaviour-driven API tests, should the setup step first call the service to confirm the data exists before the real request?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.399,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79275511",
+            "79183673",
+            "21555070",
+            "12865780",
+            "476540",
+            "79365748",
+            "79077945",
+            "78963180",
+            "1540960",
+            "20184070",
+            "13942780",
+            "16807130",
+            "3030660",
+            "7607180",
+            "16256680",
+            "79616211",
+            "15214760",
+            "30536710",
+            "79640890",
+            "9507270"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79225518",
+            "14949900",
+            "79547796",
+            "78641132",
+            "13787460",
+            "12836490",
+            "5369480",
+            "9345620",
+            "4442660",
+            "9381520",
+            "340930",
+            "78836593",
+            "24694280",
+            "2688840",
+            "2285680",
+            "16218440",
+            "16741490",
+            "79457679",
+            "37134320",
+            "333990"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 59,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79225518",
+            "79360864",
+            "78963180"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-009",
+      "query": "my TypeScript wrapper function loses the specific return type of the function it calls and gives a union of everything instead",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.634,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79150212",
+            "79529536",
+            "79738290",
+            "78785806",
+            "78900732",
+            "79084431",
+            "79081751",
+            "7083550",
+            "79271092",
+            "79010450",
+            "78812667",
+            "78720569",
+            "79237327",
+            "79368365",
+            "79549386",
+            "79098959",
+            "79048603",
+            "78644107",
+            "5178830",
+            "79096253"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79021547",
+            "79405747",
+            "79068610",
+            "79611834",
+            "78917225",
+            "79472424",
+            "79597214",
+            "79003907",
+            "79108367",
+            "79155245",
+            "79020717",
+            "78920587",
+            "78909150",
+            "79185626",
+            "79657657",
+            "79345684",
+            "79613489",
+            "78797189",
+            "78797108",
+            "78899022"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.05
+        },
+        "candidates": {
+          "returned": 59,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79021547",
+            "79108367",
+            "79271092"
+          ],
+          "found_any": 0.0,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0
+        }
+      }
+    },
+    {
+      "query_id": "test-010",
+      "query": "the links in my navigation bar stay bunched in the middle although I asked for them to be spread out",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.642,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "3830990",
+            "18955730",
+            "79341253",
+            "5891340",
+            "18150090",
+            "78881519",
+            "79537941",
+            "79525525",
+            "78764821",
+            "78932095",
+            "3598110",
+            "18223540",
+            "79646383",
+            "79015552",
+            "20731360",
+            "11165820",
+            "8231660",
+            "79431569",
+            "7263140",
+            "79060708"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79341253",
+            "18175040",
+            "11727900",
+            "79125046",
+            "79533557",
+            "21980660",
+            "22054110",
+            "78907430",
+            "79310993",
+            "7382290",
+            "79118802",
+            "79277166",
+            "28150570",
+            "79504728",
+            "16567750",
+            "79317688",
+            "78978467",
+            "23251590",
+            "34142010",
+            "79350738"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.034482758620689655
+        },
+        "candidates": {
+          "returned": 59,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "78936472",
+            "21980660",
+            "79341253"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-011",
+      "query": "my .NET program never gets anything back from the device on the COM port, no events at all",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.513,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "8907490",
+            "2949410",
+            "79582916",
+            "14448380",
+            "79613728",
+            "2161180",
+            "1730280",
+            "3841740",
+            "78861783",
+            "79615762",
+            "9315850",
+            "78703567",
+            "9140450",
+            "78953617",
+            "6937760",
+            "78698778",
+            "78800538",
+            "79147774",
+            "14563200",
+            "79236378"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "8907490",
+            "79704762",
+            "79549430",
+            "900950",
+            "79228913",
+            "17913670",
+            "1907270",
+            "8927410",
+            "168170",
+            "15955530",
+            "693020",
+            "79629527",
+            "7263610",
+            "10209090",
+            "5320180",
+            "13103360",
+            "1243070",
+            "13224360",
+            "814560",
+            "11432940"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 58,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "8907490",
+            "8927410",
+            "79549430"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-012",
+      "query": "my phone number pattern works when typed into the form editor but not when I set it from a script",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.619,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79410090",
+            "78664004",
+            "9321040",
+            "79139859",
+            "17079790",
+            "78776485",
+            "78705646",
+            "79110813",
+            "79083824",
+            "14627100",
+            "79397312",
+            "22518220",
+            "78659504",
+            "9185630",
+            "78921538",
+            "79096203",
+            "3865500",
+            "6851660",
+            "11328920",
+            "8073780"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79139859",
+            "79410090",
+            "79079695",
+            "19827570",
+            "78859396",
+            "79404181",
+            "7283440",
+            "36777840",
+            "79048742",
+            "5534300",
+            "19933200",
+            "7609130",
+            "79001867",
+            "79108220",
+            "5777400",
+            "79395211",
+            "78717877",
+            "17853360",
+            "79150630",
+            "7058120"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.5
+        },
+        "candidates": {
+          "returned": 58,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79410090",
+            "79139859",
+            "19827570"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-013",
+      "query": "my plot of fit quality across settings looks odd when I tune a spatial point model with several interaction terms in R",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.587,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79633976",
+            "79146359",
+            "78779442",
+            "78643730",
+            "78809555",
+            "79434702",
+            "79511188",
+            "79355605",
+            "79094436",
+            "12544090",
+            "79572812",
+            "78843321",
+            "79022255",
+            "79458273",
+            "79548103",
+            "79263163",
+            "79083581",
+            "79529355",
+            "14334970",
+            "79436947"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.2
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78839342",
+            "79633976",
+            "79191134",
+            "78794074",
+            "78809555",
+            "8726650",
+            "79187238",
+            "9788130",
+            "79203135",
+            "15624070",
+            "79674833",
+            "79335173",
+            "20104680",
+            "8399100",
+            "78732819",
+            "79252144",
+            "79275116",
+            "79197052",
+            "78971068",
+            "78755789"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.2
+        },
+        "candidates": {
+          "returned": 57,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "78809555",
+            "78779442",
+            "79022255"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-014",
+      "query": "how do I turn a grid of equal length vectors in MATLAB into one three dimensional array without nested loops?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.442,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "7814220",
+            "4193440",
+            "18253210",
+            "5349470",
+            "78761105",
+            "79387651",
+            "15165170",
+            "10861800",
+            "79027552",
+            "79438278",
+            "3937010",
+            "5939630",
+            "781410",
+            "78957409",
+            "21226610",
+            "79066373",
+            "9303070",
+            "78899708",
+            "21074240",
+            "37189200"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "13008730",
+            "79018471",
+            "79081258",
+            "26524950",
+            "20959040",
+            "18253210",
+            "78692622",
+            "13214590",
+            "8184090",
+            "79056665",
+            "79275645",
+            "33719860",
+            "78659070",
+            "2769960",
+            "3939700",
+            "78678587",
+            "79224958",
+            "78707202",
+            "78861118",
+            "2635120"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 57,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "13008730",
+            "3939700",
+            "79275645"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-015",
+      "query": "my video files carry several language tracks. What decides which one the browser plays?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.437,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79491219",
+            "79228713",
+            "9370260",
+            "78682030",
+            "78726858",
+            "78722904",
+            "78667317",
+            "6433900",
+            "79069552",
+            "78681084",
+            "78684920",
+            "20912530",
+            "78993667",
+            "33595990",
+            "14448380",
+            "78620377",
+            "78749388",
+            "79705928",
+            "79698402",
+            "78932185"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78933212",
+            "2774790",
+            "26172770",
+            "30970920",
+            "368570",
+            "8199760",
+            "12685280",
+            "1887590",
+            "79616635",
+            "79491219",
+            "11393050",
+            "1352130",
+            "5318580",
+            "2286980",
+            "79034421",
+            "15395920",
+            "2678230",
+            "79704697",
+            "13265210",
+            "22448510"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.1
+        },
+        "candidates": {
+          "returned": 56,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79491219",
+            "78753730",
+            "79228713"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-016",
+      "query": "I want to hang an extra value on a Laravel database object without it being written to the table when saving",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.367,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79206937",
+            "78849134",
+            "78821287",
+            "79414884",
+            "23973850",
+            "78761644",
+            "3579230",
+            "30582600",
+            "20931020",
+            "24168470",
+            "79224806",
+            "79162494",
+            "78618042",
+            "79009897",
+            "79497597",
+            "78730761",
+            "79010026",
+            "79206606",
+            "15622710",
+            "79500013"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "25433220",
+            "79250047",
+            "79278047",
+            "79526138",
+            "22297240",
+            "78912449",
+            "1299410",
+            "17713730",
+            "22495130",
+            "78891989",
+            "28866500",
+            "14174070",
+            "23642950",
+            "26854030",
+            "79561039",
+            "30582600",
+            "2121860",
+            "21923320",
+            "14321080",
+            "20089820"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.2
+        },
+        "candidates": {
+          "returned": 58,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "22297240",
+            "30582600",
+            "15622710"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-017",
+      "query": "I copied a project to start something new and want to drop all of its past history",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.216,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79125467",
+            "612580",
+            "79044631",
+            "79380124",
+            "79670842",
+            "78927152",
+            "1682740",
+            "79627496",
+            "78775590",
+            "3176800",
+            "6133270",
+            "13589020",
+            "16762160",
+            "78713631",
+            "79264911",
+            "3038190",
+            "79656870",
+            "10363740",
+            "14914570",
+            "14077470"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "7048690",
+            "20846210",
+            "4515580",
+            "30893040",
+            "6133270",
+            "5543280",
+            "79606643",
+            "6794110",
+            "1160200",
+            "78902939",
+            "78721208",
+            "78766070",
+            "1600",
+            "78775590",
+            "16730390",
+            "78870060",
+            "1029480",
+            "10346810",
+            "12959520",
+            "1526670"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.043478260869565216
+        },
+        "candidates": {
+          "returned": 57,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "5266340",
+            "4515580",
+            "79044631"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-018",
+      "query": "how would I design a queue that many threads can add to and take from without any locks?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.407,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "7117300",
+            "12595900",
+            "15952190",
+            "25425130",
+            "79575456",
+            "78722882",
+            "15745140",
+            "78715348",
+            "78837170",
+            "5667390",
+            "79409959",
+            "78739797",
+            "27737650",
+            "1565240",
+            "1724630",
+            "38235700",
+            "9982600",
+            "79445539",
+            "1514120",
+            "78787056"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.06666666666666667
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "3020620",
+            "1724630",
+            "2151780",
+            "1541510",
+            "1567040",
+            "10675400",
+            "79257890",
+            "13465180",
+            "9165620",
+            "12595900",
+            "6012640",
+            "26032860",
+            "11666610",
+            "15952190",
+            "78830125",
+            "1565240",
+            "8392640",
+            "19562060",
+            "23036990",
+            "16775220"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.5
+        },
+        "candidates": {
+          "returned": 55,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "3020620",
+            "1724630",
+            "79575456"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 0.5
+        }
+      }
+    },
+    {
+      "query_id": "test-019",
+      "query": "my image captioning code with BLIP-2 stopped working after a library update, complaining about mismatched types",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.559,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79221167",
+            "8082980",
+            "79014099",
+            "78681120",
+            "22674680",
+            "79108256",
+            "79088006",
+            "79373292",
+            "744870",
+            "21417390",
+            "2013880",
+            "78939672",
+            "79421786",
+            "79597002",
+            "78800015",
+            "79626280",
+            "79532614",
+            "79278269",
+            "79273676",
+            "79657028"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79221167",
+            "79489233",
+            "79015376",
+            "79705011",
+            "79640678",
+            "79490365",
+            "78646916",
+            "78915985",
+            "78912507",
+            "9646580",
+            "79257046",
+            "15862810",
+            "5545600",
+            "78726624",
+            "79346853",
+            "8194080",
+            "18097090",
+            "30935560",
+            "78847925",
+            "5287600"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 59,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79221167",
+            "78681120",
+            "79489233"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-020",
+      "query": "I want a regex that rejects the whole string unless every bracketed entry is well formed, and still extracts each one",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.403,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79518599",
+            "17307490",
+            "79199298",
+            "79070905",
+            "2835910",
+            "78845223",
+            "495560",
+            "15103460",
+            "62430",
+            "29346820",
+            "15752910",
+            "78625626",
+            "78871255",
+            "25143860",
+            "79553244",
+            "10680910",
+            "79203297",
+            "1152400",
+            "78919663",
+            "79018205"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "62430",
+            "1968800",
+            "6956010",
+            "3981880",
+            "79291370",
+            "78903522",
+            "3552850",
+            "79098021",
+            "79299173",
+            "78623937",
+            "79553795",
+            "79537412",
+            "1687620",
+            "79632512",
+            "79091904",
+            "78751533",
+            "78923700",
+            "79563431",
+            "1095710",
+            "2404010"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "candidates": {
+          "returned": 58,
+          "found_any": 0.0,
+          "recall": 0.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "78623937",
+            "79563431",
+            "1968800"
+          ],
+          "found_any": 0.0,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0
+        }
+      }
+    },
+    {
+      "query_id": "test-021",
+      "query": "what kind of structure do memory allocators actually use to manage free space?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.447,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "13784870",
+            "79675507",
+            "5871210",
+            "79673520",
+            "9650490",
+            "24803430",
+            "21053380",
+            "4495990",
+            "396100",
+            "14768230",
+            "32891780",
+            "79689289",
+            "3802470",
+            "832810",
+            "79579855",
+            "3889450",
+            "20578340",
+            "79315481",
+            "15470560",
+            "79596623"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "13784870",
+            "32891780",
+            "78930789",
+            "4687310",
+            "1371190",
+            "11071190",
+            "24803430",
+            "24203940",
+            "78826059",
+            "625270",
+            "79383122",
+            "79221684",
+            "1769590",
+            "181050",
+            "79328616",
+            "4495990",
+            "5716100",
+            "5266260",
+            "258120",
+            "11268200"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 55,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "13784870",
+            "79673520",
+            "24803430"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-022",
+      "query": "can an app built with the iOS 5.1 SDK be submitted with a launch image for the taller iPhone 5 screen?",
+      "slice": "version",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.131,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "12568580",
+            "26252320",
+            "25796280",
+            "12678620",
+            "32641240",
+            "25962940",
+            "12656200",
+            "30514110",
+            "27268470",
+            "32579150",
+            "9456020",
+            "19509250",
+            "78756182",
+            "18866450",
+            "24037810",
+            "28170520",
+            "4980610",
+            "6428100",
+            "79565533",
+            "6854190"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "12568580",
+            "25796280",
+            "12656200",
+            "33860390",
+            "12395200",
+            "3942210",
+            "475410",
+            "12519110",
+            "28170520",
+            "25752750",
+            "26177730",
+            "18574030",
+            "2803500",
+            "25962940",
+            "26252320",
+            "13792140",
+            "26029440",
+            "12446990",
+            "2992360",
+            "25797990"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 50,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "12568580",
+            "12656200",
+            "25796280"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-023",
+      "query": "is there any way to get try and catch style error handling in a cmd script?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.375,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "31445330",
+            "79565790",
+            "14391690",
+            "79453236",
+            "18491020",
+            "2599680",
+            "843820",
+            "79280545",
+            "1238000",
+            "30541690",
+            "78737383",
+            "58280",
+            "79218377",
+            "32257840",
+            "79619767",
+            "9277630",
+            "78670590",
+            "79326909",
+            "3589100",
+            "202470"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "202470",
+            "656420",
+            "79165231",
+            "369990",
+            "3920730",
+            "1273580",
+            "79337547",
+            "8388650",
+            "78885348",
+            "5795430",
+            "33571900",
+            "24144440",
+            "10764920",
+            "4630440",
+            "78965321",
+            "4766250",
+            "546990",
+            "6471320",
+            "79095355",
+            "10127740"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "candidates": {
+          "returned": 59,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "202470",
+            "31445330",
+            "4771930"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 0.5
+        }
+      }
+    },
+    {
+      "query_id": "test-024",
+      "query": "over the Azure VPN from my Mac the private database hostname cannot be resolved",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.356,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78969552",
+            "79072586",
+            "79251634",
+            "79140352",
+            "78693168",
+            "78779468",
+            "21371530",
+            "79176454",
+            "79350780",
+            "79117757",
+            "79618001",
+            "79545368",
+            "79251183",
+            "79365408",
+            "78698650",
+            "78948994",
+            "20432230",
+            "78980017",
+            "79644874",
+            "79177187"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78969552",
+            "79149888",
+            "79072586",
+            "78779468",
+            "30506990",
+            "79251634",
+            "79472235",
+            "34045910",
+            "79681731",
+            "79021681",
+            "78905407",
+            "15104480",
+            "78840446",
+            "79561805",
+            "79109588",
+            "78948994",
+            "21371530",
+            "79102571",
+            "79467955",
+            "25833070"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 51,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "78969552",
+            "79251634",
+            "78948994"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-025",
+      "query": "if my Ruby application server already speaks HTTP, why put another web server in front of it in production?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.336,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "17482440",
+            "10161950",
+            "78632484",
+            "5418620",
+            "153420",
+            "78656350",
+            "1271070",
+            "8729910",
+            "6921170",
+            "79400933",
+            "1895760",
+            "4300240",
+            "21870",
+            "15581820",
+            "12559500",
+            "18817630",
+            "79177061",
+            "23402820",
+            "5308970",
+            "2719330"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "821820",
+            "10161950",
+            "17482440",
+            "4928680",
+            "332720",
+            "11088720",
+            "7268320",
+            "13791050",
+            "60680",
+            "21670040",
+            "79111594",
+            "12689910",
+            "22301920",
+            "6733760",
+            "79706645",
+            "78825085",
+            "11418690",
+            "5539990",
+            "187380",
+            "2256310"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        "candidates": {
+          "returned": 57,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "17482440",
+            "10161950",
+            "849130"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-026",
+      "query": "how do I turn section values stored one per row into one column each in SQL Server?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.633,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78627871",
+            "78702733",
+            "4919090",
+            "4628140",
+            "17739480",
+            "79622834",
+            "18897420",
+            "8434030",
+            "13012200",
+            "78705290",
+            "1361570",
+            "79408970",
+            "2695460",
+            "79501201",
+            "17813630",
+            "3470",
+            "13451070",
+            "79328111",
+            "79142394",
+            "10289640"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "3470",
+            "78893507",
+            "13466190",
+            "19073500",
+            "887870",
+            "78638966",
+            "78618224",
+            "2344590",
+            "79740768",
+            "5493510",
+            "438610",
+            "79189385",
+            "79408899",
+            "17054060",
+            "79455178",
+            "6579440",
+            "10867780",
+            "6344950",
+            "5247530",
+            "79242614"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "candidates": {
+          "returned": 59,
+          "found_any": 0.0,
+          "recall": 0.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "2344590",
+            "78893507",
+            "79740768"
+          ],
+          "found_any": 0.0,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0
+        }
+      }
+    },
+    {
+      "query_id": "test-027",
+      "query": "where can I look up every tag and attribute allowed in JavaFX's XML layout files?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.245,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "2376250",
+            "79658116",
+            "78876592",
+            "79596488",
+            "12594330",
+            "78892159",
+            "9715700",
+            "78766131",
+            "2560950",
+            "2016470",
+            "13566210",
+            "79581147",
+            "26495530",
+            "79237942",
+            "11205020",
+            "35360450",
+            "10903460",
+            "7199310",
+            "20070000",
+            "78795957"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.14285714285714285
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "9715700",
+            "8694460",
+            "79657736",
+            "35360450",
+            "5327900",
+            "17098010",
+            "6883860",
+            "3945750",
+            "9485580",
+            "9275080",
+            "79110196",
+            "8949900",
+            "6505870",
+            "10311890",
+            "1199180",
+            "6057770",
+            "3965310",
+            "10970350",
+            "11205020",
+            "7143500"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 56,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "9715700",
+            "79658116",
+            "13566210"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-028",
+      "query": "AnsibleUnsafeText object has no attribute, after building a dictionary with set_fact and an if block",
+      "slice": "identifier",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.586,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78797395",
+            "79024928",
+            "78625529",
+            "78948948",
+            "79065265",
+            "79471069",
+            "78690602",
+            "79469947",
+            "13750860",
+            "78859496",
+            "78929953",
+            "78901690",
+            "19204660",
+            "79337216",
+            "79286312",
+            "79347016",
+            "23315880",
+            "79133231",
+            "7155500",
+            "79018266"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78797395",
+            "36724870",
+            "79471069",
+            "78702507",
+            "24003880",
+            "79065265",
+            "78806165",
+            "11194110",
+            "79715090",
+            "78901690",
+            "22494070",
+            "79517815",
+            "36646880",
+            "414230",
+            "79328082",
+            "79187617",
+            "78932343",
+            "78626041",
+            "78697835",
+            "28234430"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 56,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "78797395",
+            "79065265",
+            "78806165"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-029",
+      "query": "visitors who are not signed in should be sent to the sign-in form when they open protected pages in TYPO3. How?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.4,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78705073",
+            "79162769",
+            "5532180",
+            "79546341",
+            "2136340",
+            "3038930",
+            "13293420",
+            "28857340",
+            "27804710",
+            "79528880",
+            "11158850",
+            "19325960",
+            "78751973",
+            "79093325",
+            "18928220",
+            "79322091",
+            "78659086",
+            "14131040",
+            "78941542",
+            "79278126"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "8141580",
+            "2052580",
+            "412300",
+            "375390",
+            "78806255",
+            "78851372",
+            "5831190",
+            "11187500",
+            "1366820",
+            "79512238",
+            "79464056",
+            "3038930",
+            "79093325",
+            "79035545",
+            "2787650",
+            "15664950",
+            "16064430",
+            "78824444",
+            "2974100",
+            "34238310"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 58,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "8141580",
+            "78806255",
+            "78674292"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-030",
+      "query": "where can I find the identifier values of built in Windows COM interfaces?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.263,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79259562",
+            "14621450",
+            "29069200",
+            "28007290",
+            "79440304",
+            "14414330",
+            "79255141",
+            "8121570",
+            "78898896",
+            "79014781",
+            "78894153",
+            "455050",
+            "79046284",
+            "78828306",
+            "78707498",
+            "79017326",
+            "10978870",
+            "174240",
+            "10304100",
+            "79602689"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "2631120",
+            "2365500",
+            "780880",
+            "5989990",
+            "8438740",
+            "12843830",
+            "4338700",
+            "815340",
+            "1129340",
+            "2120690",
+            "8978670",
+            "186640",
+            "14108640",
+            "78765555",
+            "13979590",
+            "6668500",
+            "1417400",
+            "2002890",
+            "6815810",
+            "926920"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 60,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "2631120",
+            "2365500",
+            "4338700"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-031",
+      "query": "in Excel macros I need the clock time as six digits with no colons",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.314,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "2143140",
+            "18919530",
+            "11638170",
+            "78877036",
+            "468370",
+            "79396644",
+            "79043367",
+            "31272690",
+            "4247840",
+            "79216153",
+            "27414170",
+            "79219392",
+            "79394335",
+            "436300",
+            "8070300",
+            "15786390",
+            "78854980",
+            "78811123",
+            "79528247",
+            "10140030"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.058823529411764705
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79543475",
+            "79568168",
+            "78854980",
+            "78976405",
+            "939230",
+            "28043140",
+            "79067081",
+            "15367620",
+            "3094730",
+            "79127955",
+            "78981915",
+            "5185230",
+            "18482460",
+            "79074773",
+            "31272690",
+            "78821865",
+            "3219160",
+            "3748740",
+            "79728874",
+            "79562109"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        "candidates": {
+          "returned": 57,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79728874",
+            "78854980",
+            "79568168"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 0.5
+        }
+      }
+    },
+    {
+      "query_id": "test-032",
+      "query": "Android build of my React Native 0.76.7 app fails in the Kotlin compile worker while iOS is fine",
+      "slice": "version",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.394,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79445191",
+            "78756193",
+            "79176770",
+            "79173006",
+            "78728996",
+            "78929051",
+            "79324115",
+            "79261247",
+            "79212430",
+            "79382399",
+            "79563829",
+            "79303634",
+            "79525185",
+            "79339579",
+            "79218596",
+            "79515912",
+            "79358491",
+            "79057570",
+            "79210502",
+            "79335492"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78756193",
+            "79339579",
+            "79445191",
+            "79720732",
+            "79583330",
+            "79127981",
+            "78634960",
+            "78744688",
+            "79649978",
+            "78823160",
+            "79090643",
+            "78833519",
+            "79605458",
+            "34692210",
+            "79100722",
+            "78611489",
+            "79296484",
+            "79258604",
+            "79367321",
+            "79335492"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        "candidates": {
+          "returned": 53,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79445191",
+            "78756193",
+            "79382399"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-033",
+      "query": "why is a leftover final comma accepted in a C# list literal but not when calling a method with many arguments?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.367,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "5260840",
+            "79700655",
+            "30109030",
+            "26865030",
+            "17590080",
+            "15235070",
+            "79551257",
+            "79685914",
+            "79454101",
+            "20863050",
+            "78816932",
+            "78776597",
+            "9993390",
+            "30496950",
+            "21297040",
+            "79445006",
+            "79736601",
+            "9549780",
+            "29622770",
+            "79589289"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.25
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "26865030",
+            "79158289",
+            "797530",
+            "6132010",
+            "914280",
+            "6947470",
+            "558010",
+            "79714269",
+            "643050",
+            "3950580",
+            "9425350",
+            "40090",
+            "14138280",
+            "3841990",
+            "9002790",
+            "1764700",
+            "3666570",
+            "2024450",
+            "155260",
+            "1728990"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 59,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "26865030",
+            "5260840",
+            "2654190"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-034",
+      "query": "why does C# loop over anything that happens to have the right method names instead of requiring an interface?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.404,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79558808",
+            "6782450",
+            "17409260",
+            "79744307",
+            "5836640",
+            "79596814",
+            "19014040",
+            "8793110",
+            "78669474",
+            "10143880",
+            "1626530",
+            "2724260",
+            "1639680",
+            "78618777",
+            "78889979",
+            "4995170",
+            "3255530",
+            "5051460",
+            "79242929",
+            "21070640"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.05
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "914280",
+            "13959920",
+            "3621410",
+            "6603940",
+            "9002790",
+            "78934598",
+            "29520680",
+            "4458900",
+            "2821620",
+            "1257670",
+            "16832280",
+            "7912740",
+            "21070640",
+            "1370840",
+            "20633980",
+            "1482160",
+            "14138280",
+            "6960910",
+            "7814070",
+            "797530"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.07692307692307693
+        },
+        "candidates": {
+          "returned": 59,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "21070640",
+            "13959920",
+            "2821620"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-035",
+      "query": "my recurrent network trains fine, but how do I make it write new text one word at a time?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.484,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "36609920",
+            "79280552",
+            "78723154",
+            "79632973",
+            "17035660",
+            "79404372",
+            "78856532",
+            "776120",
+            "8818160",
+            "8370060",
+            "78625256",
+            "4715850",
+            "79150009",
+            "6645410",
+            "78705277",
+            "78611094",
+            "79211810",
+            "5938530",
+            "79452795",
+            "4265710"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79053161",
+            "2509170",
+            "3427600",
+            "79421514",
+            "79522478",
+            "16466320",
+            "78810912",
+            "79662175",
+            "79368256",
+            "79284869",
+            "2119850",
+            "78646172",
+            "78664575",
+            "35032500",
+            "79331362",
+            "965890",
+            "4306020",
+            "78640871",
+            "8390470",
+            "78907869"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "candidates": {
+          "returned": 60,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "36609920",
+            "79368256",
+            "6645410"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-036",
+      "query": "how do I make CMake rerun my generator script when files are added to or removed from an image folder?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.426,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "21938850",
+            "9101220",
+            "79216625",
+            "79101078",
+            "79441507",
+            "78793762",
+            "3190210",
+            "7249440",
+            "79433120",
+            "79301781",
+            "78779456",
+            "79170578",
+            "79173085",
+            "79060509",
+            "2847730",
+            "19158810",
+            "78921909",
+            "79070706",
+            "31422680",
+            "32546360"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "9680420",
+            "13712020",
+            "79216625",
+            "7862300",
+            "18961650",
+            "7461000",
+            "1143510",
+            "79604871",
+            "25687890",
+            "6828130",
+            "31422680",
+            "79452002",
+            "79433120",
+            "16644780",
+            "15405600",
+            "4599180",
+            "79095849",
+            "78723493",
+            "78662383",
+            "78999229"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        "candidates": {
+          "returned": 57,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79216625",
+            "7862300",
+            "78873091"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-037",
+      "query": "invalid_grant invalid user credentials after switching realm with the Python Keycloak client",
+      "slice": "identifier",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.474,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79193082",
+            "79175780",
+            "79148537",
+            "79414148",
+            "78637616",
+            "79659941",
+            "79200791",
+            "78804844",
+            "78711240",
+            "79659695",
+            "79509348",
+            "79207185",
+            "78749262",
+            "79435362",
+            "79644244",
+            "79235220",
+            "79153711",
+            "79327662",
+            "79121600",
+            "78999562"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79193082",
+            "79121600",
+            "79659941",
+            "79234630",
+            "78987485",
+            "78708573",
+            "79414148",
+            "79578701",
+            "78999562",
+            "11981280",
+            "79200791",
+            "79044611",
+            "78749262",
+            "78906127",
+            "79251032",
+            "79388914",
+            "79493149",
+            "79136360",
+            "79717980",
+            "79453565"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 52,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79193082",
+            "79121600",
+            "79414148"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-038",
+      "query": "my C# REST client cannot parse a web service reply because of invisible bytes at the start",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.673,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78727748",
+            "78816125",
+            "8719330",
+            "17572500",
+            "79152231",
+            "78782498",
+            "79510164",
+            "78682834",
+            "79568225",
+            "78623317",
+            "79332886",
+            "79198532",
+            "79696587",
+            "1390780",
+            "79712732",
+            "79564890",
+            "25797650",
+            "4265400",
+            "79472627",
+            "13680830"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "1077340",
+            "78885743",
+            "6222360",
+            "79041900",
+            "79505844",
+            "708210",
+            "79091991",
+            "13366730",
+            "79661956",
+            "9345620",
+            "11862890",
+            "10490820",
+            "78673823",
+            "2595460",
+            "78880974",
+            "404470",
+            "2110660",
+            "8497230",
+            "79451191",
+            "165720"
+          ],
+          "found_any": 0.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "candidates": {
+          "returned": 60,
+          "found_any": 0.0,
+          "recall": 0.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79135667",
+            "79568225",
+            "24932080"
+          ],
+          "found_any": 0.0,
+          "recall": 0.0,
+          "reciprocal_rank": 0.0
+        }
+      }
+    },
+    {
+      "query_id": "test-039",
+      "query": "I want a Python program with no window, just a small icon near the clock with a right click menu",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.258,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "6389580",
+            "4565820",
+            "79659296",
+            "13668010",
+            "17851700",
+            "1411040",
+            "10386680",
+            "12274370",
+            "153460",
+            "79398946",
+            "2810070",
+            "2208690",
+            "2312210",
+            "6616270",
+            "79676429",
+            "10833710",
+            "79192562",
+            "6004610",
+            "26441380",
+            "79324634"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "6389580",
+            "6616270",
+            "4485610",
+            "10386680",
+            "3545230",
+            "12014210",
+            "11848650",
+            "17352630",
+            "277170",
+            "2611910",
+            "1000900",
+            "11491700",
+            "79625741",
+            "2310130",
+            "4438020",
+            "12081310",
+            "1432480",
+            "2594560",
+            "8876330",
+            "1267280"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 57,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "6389580",
+            "6616270",
+            "10386680"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "test-040",
+      "query": "should asking for the write lock while already holding the read lock report a deadlock error?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "checked_by": "assistant",
+      "seconds": 1.237,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79677412",
+            "78739797",
+            "79613767",
+            "1447980",
+            "79409959",
+            "78712469",
+            "79560601",
+            "79670518",
+            "12915480",
+            "4846010",
+            "79489123",
+            "4369540",
+            "79017694",
+            "2382410",
+            "38489190",
+            "79674006",
+            "5826600",
+            "16853630",
+            "2543140",
+            "79594689"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.14285714285714285
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "496940",
+            "5970210",
+            "13938220",
+            "4246650",
+            "79443067",
+            "816650",
+            "79674006",
+            "5826600",
+            "5045900",
+            "2382410",
+            "4369540",
+            "2543140",
+            "1475970",
+            "4846010",
+            "79538656",
+            "79533580",
+            "79088214",
+            "16853630",
+            "2190090",
+            "13562600"
+          ],
+          "found_any": 1.0,
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.02631578947368421
+        },
+        "candidates": {
+          "returned": 51,
+          "found_any": 1.0,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "2190090",
+            "79560601",
+            "79533580"
+          ],
+          "found_any": 1.0,
+          "recall": 1.0,
+          "reciprocal_rank": 0.5
+        }
+      }
+    },
+    {
+      "query_id": "test-041",
+      "query": "how do I enable the React Compiler in a Next.js 15 project",
+      "slice": "absent",
+      "answerable": false,
+      "checked_by": "assistant",
+      "seconds": 1.388,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79218538",
+            "79423353",
+            "79309581",
+            "79596481",
+            "79453323",
+            "79151211",
+            "79204297",
+            "79212430",
+            "79144302",
+            "78681836",
+            "79119287",
+            "79370923",
+            "79503377",
+            "79707181",
+            "78997907",
+            "79593641",
+            "79305992",
+            "79394354",
+            "79226396",
+            "78651549"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79191555",
+            "78646710",
+            "35474610",
+            "32293050",
+            "78704668",
+            "79253643",
+            "78645049",
+            "78941689",
+            "78645238",
+            "26694570",
+            "79664291",
+            "78651549",
+            "79373101",
+            "79041591",
+            "79009705",
+            "78690786",
+            "78965127",
+            "79626704",
+            "79106531",
+            "34498970"
+          ]
+        },
+        "candidates": {
+          "returned": 56
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79119287",
+            "79144302",
+            "79191555"
+          ]
+        }
+      }
+    },
+    {
+      "query_id": "test-042",
+      "query": "how do I write a Zed editor extension that adds a language server",
+      "slice": "absent",
+      "answerable": false,
+      "checked_by": "assistant",
+      "seconds": 1.277,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79404807",
+            "78941210",
+            "79604874",
+            "79434366",
+            "79253968",
+            "79390907",
+            "79015802",
+            "78736311",
+            "78901349",
+            "4817960",
+            "13726790",
+            "78934065",
+            "79545175",
+            "79547319",
+            "79604027",
+            "79195081",
+            "79626549",
+            "3076840",
+            "14524590",
+            "78845297"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "1328420",
+            "79568842",
+            "12946830",
+            "5329940",
+            "5057210",
+            "2182370",
+            "78850697",
+            "78657280",
+            "814600",
+            "79466962",
+            "78861704",
+            "79259789",
+            "79417666",
+            "174240",
+            "2774790",
+            "1614520",
+            "19570220",
+            "79478631",
+            "13899550",
+            "12094860"
+          ]
+        },
+        "candidates": {
+          "returned": 60
+        },
+        "final": {
+          "returned": 0,
+          "document_ids": []
+        }
+      }
+    },
+    {
+      "query_id": "test-043",
+      "query": "how do I stream structured output from the Claude Agent SDK",
+      "slice": "absent",
+      "answerable": false,
+      "checked_by": "assistant",
+      "seconds": 1.573,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79448556",
+            "79731614",
+            "79710987",
+            "79397902",
+            "79209069",
+            "79343179",
+            "79607906",
+            "79257821",
+            "79167711",
+            "79422187",
+            "79716276",
+            "27434170",
+            "79629224",
+            "79235386",
+            "1992400",
+            "79228479",
+            "8474030",
+            "78945438",
+            "79331421",
+            "78696471"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78615900",
+            "78675696",
+            "78866332",
+            "5562000",
+            "27434170",
+            "79501416",
+            "11994610",
+            "79421514",
+            "9658720",
+            "79629224",
+            "27772540",
+            "79053161",
+            "21443690",
+            "78743327",
+            "79039231",
+            "78715968",
+            "79220553",
+            "79034462",
+            "79436264",
+            "79297361"
+          ]
+        },
+        "candidates": {
+          "returned": 58
+        },
+        "final": {
+          "returned": 1,
+          "document_ids": [
+            "79716276"
+          ]
+        }
+      }
+    },
+    {
+      "query_id": "test-044",
+      "query": "how do I commission a Matter smart home device with chip-tool",
+      "slice": "absent",
+      "answerable": false,
+      "checked_by": "assistant",
+      "seconds": 1.365,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78806589",
+            "78645570",
+            "13272310",
+            "79331123",
+            "78729597",
+            "78698975",
+            "78958016",
+            "15610570",
+            "79059305",
+            "795470",
+            "78710686",
+            "3384070",
+            "839360",
+            "5799660",
+            "78887747",
+            "79213145",
+            "78822043",
+            "4735920",
+            "79016499",
+            "5535110"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "3736110",
+            "6812480",
+            "26906210",
+            "6992040",
+            "3902140",
+            "453030",
+            "8705560",
+            "78978931",
+            "5317740",
+            "1377240",
+            "20352200",
+            "4188940",
+            "24760150",
+            "12202280",
+            "79681930",
+            "24426090",
+            "2030730",
+            "13958260",
+            "856910",
+            "12346580"
+          ]
+        },
+        "candidates": {
+          "returned": 60
+        },
+        "final": {
+          "returned": 0,
+          "document_ids": []
+        }
+      }
+    },
+    {
+      "query_id": "test-045",
+      "query": "how do I schedule a Temporal workflow through a Nexus endpoint",
+      "slice": "absent",
+      "answerable": false,
+      "checked_by": "assistant",
+      "seconds": 1.264,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78923588",
+            "79665250",
+            "79719501",
+            "79452522",
+            "79476595",
+            "79216779",
+            "78745902",
+            "79368438",
+            "78681032",
+            "78859940",
+            "79097834",
+            "78975792",
+            "79020207",
+            "2298910",
+            "78819339",
+            "79226503",
+            "79124955",
+            "79279369",
+            "78721097",
+            "79442837"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78859940",
+            "14706300",
+            "79388869",
+            "79190440",
+            "6531950",
+            "2333680",
+            "78745902",
+            "5217350",
+            "288600",
+            "79426025",
+            "2063320",
+            "79612417",
+            "4397530",
+            "7106050",
+            "21324390",
+            "79474749",
+            "2161750",
+            "14376470",
+            "79265602",
+            "621410"
+          ]
+        },
+        "candidates": {
+          "returned": 57
+        },
+        "final": {
+          "returned": 0,
+          "document_ids": []
+        }
+      }
+    },
+    {
+      "query_id": "test-046",
+      "query": "how do I consume a Deno KV queue",
+      "slice": "absent",
+      "answerable": false,
+      "checked_by": "assistant",
+      "seconds": 1.338,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79345392",
+            "79116618",
+            "79047473",
+            "79208114",
+            "79197160",
+            "79486773",
+            "79102839",
+            "79481697",
+            "79288471",
+            "78613630",
+            "78713556",
+            "79667219",
+            "78921212",
+            "1456690",
+            "79320660",
+            "79423023",
+            "4142190",
+            "4483440",
+            "79547319",
+            "79600571"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79600571",
+            "25114230",
+            "17690740",
+            "9958180",
+            "78875448",
+            "79044753",
+            "12532060",
+            "79600841",
+            "79311916",
+            "78811170",
+            "79443655",
+            "78613490",
+            "4204250",
+            "2852140",
+            "79473844",
+            "26183030",
+            "79588831",
+            "79378269",
+            "79148082",
+            "11053070"
+          ]
+        },
+        "candidates": {
+          "returned": 59
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79423023",
+            "79044753",
+            "79486773"
+          ]
+        }
+      }
+    },
+    {
+      "query_id": "test-047",
+      "query": "how do I do optimistic updates with SolidStart server functions",
+      "slice": "absent",
+      "answerable": false,
+      "checked_by": "assistant",
+      "seconds": 1.322,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78768167",
+            "1956950",
+            "5299430",
+            "78727868",
+            "5942600",
+            "79163139",
+            "79490492",
+            "78758790",
+            "3144010",
+            "78654186",
+            "79669685",
+            "78779477",
+            "79743735",
+            "8026880",
+            "20293680",
+            "32129640",
+            "78691280",
+            "14171200",
+            "27281570",
+            "571750"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "1541060",
+            "23440770",
+            "16718510",
+            "32049650",
+            "78733192",
+            "79022690",
+            "11466440",
+            "18422020",
+            "5745340",
+            "79739586",
+            "15402920",
+            "9020440",
+            "3144010",
+            "78919096",
+            "78936547",
+            "8482360",
+            "6501760",
+            "18096390",
+            "78969581",
+            "78897554"
+          ]
+        },
+        "candidates": {
+          "returned": 59
+        },
+        "final": {
+          "returned": 1,
+          "document_ids": [
+            "78654186"
+          ]
+        }
+      }
+    },
+    {
+      "query_id": "test-048",
+      "query": "how do I add a content block to a Shopify Hydrogen storefront",
+      "slice": "absent",
+      "answerable": false,
+      "checked_by": "assistant",
+      "seconds": 1.379,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79171355",
+            "79422617",
+            "79220159",
+            "79266648",
+            "79559714",
+            "79083930",
+            "79433519",
+            "78983969",
+            "78909632",
+            "79360910",
+            "14667270",
+            "695440",
+            "79028021",
+            "79355202",
+            "79429808",
+            "5348660",
+            "79404501",
+            "78993731",
+            "79213166",
+            "4393780"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "15873620",
+            "96160",
+            "78905608",
+            "79308004",
+            "78777135",
+            "32707780",
+            "6729890",
+            "10455410",
+            "9667750",
+            "79733199",
+            "78642148",
+            "79596151",
+            "78746433",
+            "11553980",
+            "7045310",
+            "26503520",
+            "79065655",
+            "78651917",
+            "19012800",
+            "78640701"
+          ]
+        },
+        "candidates": {
+          "returned": 60
+        },
+        "final": {
+          "returned": 0,
+          "document_ids": []
+        }
+      }
+    },
+    {
+      "query_id": "test-049",
+      "query": "how do I verify my app on Flathub",
+      "slice": "absent",
+      "answerable": false,
+      "checked_by": "assistant",
+      "seconds": 1.333,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "19265820",
+            "79388982",
+            "4324120",
+            "12208110",
+            "79522677",
+            "79092539",
+            "78898975",
+            "34357350",
+            "79220422",
+            "11954720",
+            "6915360",
+            "29814460",
+            "4551210",
+            "8356450",
+            "79110039",
+            "5440550",
+            "78676734",
+            "5905620",
+            "6471320",
+            "79345850"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78902191",
+            "16067180",
+            "79017461",
+            "11954720",
+            "29240940",
+            "19690170",
+            "79247852",
+            "10584480",
+            "5440550",
+            "78611489",
+            "78836593",
+            "8548720",
+            "79101748",
+            "4512270",
+            "9551080",
+            "1557040",
+            "78875027",
+            "3736110",
+            "9007030",
+            "79600835"
+          ]
+        },
+        "candidates": {
+          "returned": 58
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79092539",
+            "78875027",
+            "79587768"
+          ]
+        }
+      }
+    },
+    {
+      "query_id": "test-050",
+      "query": "how do I set up row level sync with ElectricSQL",
+      "slice": "absent",
+      "answerable": false,
+      "checked_by": "assistant",
+      "seconds": 1.357,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "2816940",
+            "1356310",
+            "29414250",
+            "79010412",
+            "78709040",
+            "6583020",
+            "21182550",
+            "78877314",
+            "6588770",
+            "4111660",
+            "79168341",
+            "79026192",
+            "15221080",
+            "79622834",
+            "78899670",
+            "79281350",
+            "1023770",
+            "79717793",
+            "79450810",
+            "10245560"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "1895110",
+            "3617570",
+            "79020207",
+            "581110",
+            "456900",
+            "78637642",
+            "1886780",
+            "79084447",
+            "881900",
+            "11656080",
+            "271120",
+            "78790404",
+            "9289530",
+            "28610330",
+            "79267383",
+            "78725402",
+            "105950",
+            "7010340",
+            "78868533",
+            "13775160"
+          ]
+        },
+        "candidates": {
+          "returned": 60
+        },
+        "final": {
+          "returned": 0,
+          "document_ids": []
+        }
+      }
+    }
+  ]
+}
