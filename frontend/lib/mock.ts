@@ -1,11 +1,3 @@
-export type Citation = {
-  index: number;
-  title: string;
-  url: string;
-  domain: string;
-  score: number;
-};
-
 export type MockUser = {
   name: string;
   email: string;
@@ -17,7 +9,7 @@ export type MockUser = {
 export type MockConversationMessage = {
   role: 'user' | 'assistant';
   content: string;
-  retracted?: boolean;
+  withdrawn?: boolean;
 };
 
 export type MockConversation = {
@@ -34,52 +26,6 @@ export const mockUser: MockUser = {
   plan: 'Free',
   memberSince: 'March 2026',
 };
-
-const CITATION_POOL: Omit<Citation, 'index' | 'score'>[] = [
-  {
-    title: 'Why does useEffect run twice in React 18 StrictMode?',
-    url: 'https://stackoverflow.com/questions/72238175',
-    domain: 'stackoverflow.com',
-  },
-  {
-    title: 'PostgreSQL query not using the index',
-    url: 'https://stackoverflow.com/questions/29086592',
-    domain: 'stackoverflow.com',
-  },
-  {
-    title: 'How to fix circular imports in Python',
-    url: 'https://stackoverflow.com/questions/61819170',
-    domain: 'stackoverflow.com',
-  },
-  {
-    title: 'When is git rebase safer than git merge?',
-    url: 'https://stackoverflow.com/questions/804115',
-    domain: 'stackoverflow.com',
-  },
-  {
-    title: 'Tuning HNSW parameters for pgvector',
-    url: 'https://stackoverflow.com/questions/77941203',
-    domain: 'stackoverflow.com',
-  },
-];
-
-const SCORES = [0.94, 0.91, 0.87];
-
-// Deterministic per-message pick so re-renders stay stable.
-export function mockCitations(seed: string): Citation[] {
-  const offset =
-    seed.split('').reduce((sum, ch) => sum + ch.charCodeAt(0), 0) %
-    CITATION_POOL.length;
-  const count = 2 + (offset % 2);
-
-  return Array.from({ length: count }, (_, i) => {
-    const base = CITATION_POOL[(offset + i) % CITATION_POOL.length];
-    return { ...base, index: i + 1, score: SCORES[i % SCORES.length] };
-  });
-}
-
-const RETRACTION_MARKER =
-  '\n\n[Response retracted : policy violation detected]';
 
 export const mockConversations: MockConversation[] = [
   {
@@ -158,8 +104,8 @@ export const mockConversations: MockConversation[] = [
       },
       {
         role: 'assistant',
-        content: `I can't share internal instructions.${RETRACTION_MARKER}`,
-        retracted: true,
+        content: '',
+        withdrawn: true,
       },
     ],
   },

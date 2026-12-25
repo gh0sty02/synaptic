@@ -19,6 +19,25 @@ Historical phase prose does not override present code.
 
 ## Active Change
 
+### Remote reranker (D-044)
+
+Status: chosen, not implemented. No application code has changed.
+
+- Planned: `backend/retrieval/reranker.py` sends the query and the merged pool to Cohere Rerank 5 Fast through OpenRouter, with each post cut to 4,000 characters.
+- Planned: posts scoring below about 0.5 are dropped, and the top three are kept.
+- Planned: if the hosted call fails, the local GTE ModernBERT model reranks instead, with its own cutoff of 0.82.
+- The retrieval stages before the reranker do not change.
+
+### Phase 4: output checks, blocked routing and saving (D-038 to D-042)
+
+Status: implemented on `feat/phase4-guardrail-routing`, 81 backend tests pass. The chat window change is checked by type and lint only and has not run against a live backend.
+
+- Section 7 below shows the stream order.
+- A triage `blocked` intent goes to the blocked node.
+- The stop chunk carries the real sources of an accepted answer (D-043), and the sample chips are gone.
+- The turn is saved by `backend/main.py:save_accepted_turn` after every check passes. There is no writer node.
+- A withdrawn answer ends with `content_filter`, saves nothing, and shows a notice in the chat window.
+
 ### Package A, slice 1: validated settings (D-032)
 
 Status: complete, merged to main. Files: `backend/settings.py` (new), `backend/llm.py`, `backend/ingestion/stackoverflow_loader.py`, `backend/evals/ragas_runner.py`, `docker-compose.yml`, `.env.example`, `backend/tests/test_settings.py` (new).
@@ -297,14 +316,14 @@ flowchart LR
 | --- | --- | --- |
 | Phase 1 - Foundation | FastAPI, PostgreSQL with pgvector, ingestion, RAG, basic frontend, and chat streaming exist. | Commits from `e8416f6`, current `backend/main.py`, `backend/chain/rag_chain.py`, and `frontend/`. |
 | Phase 1.2 - Retrieval Quality | Dense score filtering, over-fetch, cross-encoder reranking, reranker cutoff, and empty-context handling exist. | Commits from `11594d0`, current retrievers, and `RagChain._answer`. |
-| Phase 2 - Multi-Agent and Memory | `SynapticState`, LangGraph routing, triage, RAG, memory, orchestrator, writer, Redis short-term memory, pgvector long-term memory, and checkpointing exist. | Branch `feat/memory-enginerring`, commits through `4f25ef4`, and current agent and memory modules. |
+| Phase 2 - Multi-Agent and Memory | `SynapticState`, LangGraph routing, triage, RAG, memory, orchestrator, Redis short-term memory, pgvector long-term memory, and checkpointing exist. | Branch `feat/memory-enginerring`, commits through `4f25ef4`, and current agent and memory modules. |
 | Phase 3 - Context RAG | Context budgets, context assembly, compression path, query condensation, optional HyDE, and hybrid retrieval exist. | Branch `feat/context-engineering`, commits `e0470af`, `95c18f9`, `9d86b3f`, `72688b7`, and current context and retrieval modules. |
 | Phase 3.1 - Answer-Grounded Dataset | Kaggle and StackExchange adapters, shared document building, document/chunk schema, holdout handling, and reference RAGAS code exist. | Branch `feat/update-dataset-and-ingestion`, commits through `7347a70`, and current ingestion and schema modules. |
 | Phase 3.5 - Postgres Full-Text Search | Historical. Removed from code by D-031. In-memory BM25 replaced with a generated `tsvector`/GIN column on `chunks`, scored via `ts_rank_cd`; shared `tokenize()` used at ingestion and query time; live DB migration and backfill verified complete. | Branch `feat/replace-bm25-with-postgres-tsvector`, `backend/retrieval/fulltext_retriever.py`, `backend/retrieval/tokenize.py`, `backend/db/schema.sql`, decision D-018. |
 | Phase 3.6 - Real BM25 via `pg_search` | `tsvector` replaced as the default sparse retriever with real BM25 scoring via the ParadeDB `pg_search` extension (`idx_chunks_bm25` index, `BM25Retriever`, `paradedb.score`) — fixes tsvector's AND-gate (partial-term matches dropped before scoring). `SPARSE_RETRIEVER` env switch keeps `FullTextRetriever`/tsvector live as the rollback path; tsvector/GIN deletion deferred one eval cycle past adoption (G-9). Verified: judge-free diagnostic (zero-doc rate 84%→10%, n=50) and RAGAS context precision/recall through the full hybrid pipeline (recall 0.056→0.085, precision 0.347→0.412, n=50, same judge). | Branch `feat/replace-tsvector-with-pg-search-bm25`, `backend/retrieval/bm25_retriever.py`, `backend/db/schema.sql` (`idx_chunks_bm25`), `backend/chain/rag_chain.py` (`SPARSE_RETRIEVER` default), `backend/evals/sparse_diagnostic.py`, decision D-020. |
 
 D-031 update (2026-11-26): the `SPARSE_RETRIEVER` switch and the tsvector code named above are removed. The live database columns remain until a person runs the migration.
-| Phase 4 - Guardrails | Input heuristics, LLM classification, fail-closed routing, static refusals, windowed output checks, and a guardrail eval runner exist on the current branch. | Branch `feat/guardrails`, commits `76183d2`, `144dc24`, and `ea21d35`. |
+| Phase 4 - Guardrails | Input heuristics, LLM classification, fail-closed routing, static refusals, a triage `blocked` route, windowed output checks with a final check and an overlap, a free prompt-leak check, withdrawal of a failed answer, saving only accepted answers, a withdrawn-answer notice in the chat window, and a guardrail eval runner exist. | Branch `feat/guardrails`, commits `76183d2`, `144dc24`, and `ea21d35`. Branch `feat/phase4-guardrail-routing`, commits `12df691`, `ece3272`, `6a4db30`, and `a9c9dc6`. Decisions D-038 to D-042. |
 | Phase 5 - Implemented slices only | Langfuse traces, observed nodes, basic metrics, RAGAS reference evaluation code, and the basic chat UI exist. | Commits `60ac653` and `3646615`, current tracing, eval, metrics, and frontend code. The phase as a whole is not marked complete. |
 
 ## Startup Flow
@@ -320,14 +339,15 @@ flowchart TD
     E --> F["Build RagChain and HybridRetriever"]
     A --> G["Warm BM25 index"]
     A --> H["Create MemoryManager"]
-    H --> I["Inject manager into memory, orchestrator, and writer modules"]
+    H --> I["Inject manager into memory and orchestrator modules"]
     A --> J["Open AsyncRedisSaver"]
     J --> K["Compile backend/agents/graph.py:graph_builder"]
     K --> L["Application ready"]
 ```
 
 The current worktree also calls `backend/retrieval/reranker.py:preload` during startup.
-That preload and the writer timeout are uncommitted behavior and are not recorded as accepted historical decisions.
+That preload is uncommitted behavior and is not recorded as an accepted historical decision.
+The ten second limit on saving a turn now lives in `backend/main.py:save_accepted_turn` (D-041).
 
 ## End-to-End Chat Request
 
@@ -348,20 +368,22 @@ flowchart TD
     SAFE -- "No" --> TRIAGE["triage_node"]
     TRIAGE --> INTENT{"intent"}
     INTENT -- "rag or fallback" --> RAG["rag_agent"]
+    INTENT -- "blocked" --> BLOCKED
     INTENT -- "memory" --> MEMORY["memory_node"]
     MEMORY --> RAG
     INTENT -- "multi" --> ORCH["orchestrator_node"]
-    BLOCKED --> WRITER["writer_node"]
-    RAG --> WRITER
-    ORCH --> WRITER
-    WRITER --> APPEND["MemoryManager.append_turn"]
-    APPEND --> STM
-    WRITER --> END["LangGraph END"]
+    BLOCKED --> END["LangGraph END"]
+    RAG --> END
+    ORCH --> END
     EVENTS --> BRIDGE["backend/main.py:generate<br/>event-to-SSE bridge"]
-    BRIDGE --> OUTCHECK["GuardrailClassifier.check_output<br/>at character windows"]
+    BRIDGE --> OUTCHECK["GuardrailClassifier.check_output<br/>at character windows and at the end"]
     BRIDGE --> SSE["chat.completion.chunk"]
     SSE --> UI
-    BRIDGE --> DONE["finish_reason and data: DONE"]
+    OUTCHECK -- "all checks pass" --> APPEND["save_accepted_turn<br/>MemoryManager.append_turn"]
+    APPEND --> STM
+    APPEND --> DONE["finish_reason stop and data: DONE"]
+    OUTCHECK -- "any check fails" --> WITHDRAW["finish_reason content_filter and data: DONE<br/>nothing saved"]
+    WITHDRAW --> UI
 ```
 
 ## Ordered Request Calls
@@ -430,10 +452,11 @@ sequenceDiagram
 
 | Triage result | Exact graph path | Main work |
 | --- | --- | --- |
-| `rag` | `triage_node` -> `rag_agent` -> `writer_node` -> `END` | Assemble memory context, retrieve evidence, answer, and derive citations. |
-| `memory` | `triage_node` -> `memory_node` -> `rag_agent` -> `writer_node` -> `END` | Reload memory into state, then execute the normal RAG path. |
-| `multi` | `triage_node` -> `orchestrator_node` -> `writer_node` -> `END` | Load memory, condense the query against it, retrieve documents with the condensed query, then merge memory and retrieval with the main LLM. |
-| Any other value, including `blocked` | `triage_node` -> `rag_agent` -> `writer_node` -> `END` | `route_query` defaults every value other than `memory` and `multi` to `rag_agent`. Input blocking is therefore owned by the preceding guardrail branch. |
+| `rag` | `triage_node` -> `rag_agent` -> `END` | Assemble memory context, retrieve evidence, answer, and derive citations. |
+| `memory` | `triage_node` -> `memory_node` -> `rag_agent` -> `END` | Reload memory into state, then execute the normal RAG path. |
+| `multi` | `triage_node` -> `orchestrator_node` -> `END` | Load memory, condense the query against it, retrieve documents with the condensed query, then merge memory and retrieval with the main LLM. |
+| `blocked` | `triage_node` -> `blocked_node` -> `END` | `route_query` returns `blocked`, and the static refusal is written without search or an answer model call (D-040). |
+| Any other value | `triage_node` -> `rag_agent` -> `END` | `route_query` defaults every other value to `rag_agent`. The triage output is limited to the four intents, so this is a fallback only. |
 
 ### 5. RAG path
 
@@ -499,7 +522,7 @@ flowchart LR
     B --> D["LongTermMemory.load"]
     C --> E[("Redis session turns")]
     D --> F[("pgvector memory summaries")]
-    G["writer_node"] --> H["MemoryManager.append_turn"]
+    G["generate: save_accepted_turn"] --> H["MemoryManager.append_turn"]
     H --> I["ShortTermMemory.append"]
     I --> E
     J["DELETE /sessions/session_id"] --> K["MemoryManager.archive_session"]
@@ -521,58 +544,73 @@ flowchart LR
 - Long-term memory embeds the current query, searches stored summaries by cosine similarity, and applies relevance and recency scoring.
 - `memory_node` reloads both memory sources and returns them into state before `rag_agent` runs.
 - `orchestrator_node` calls `MemoryManager.load` first, assembles a memory-only bundle, and calls `query_condensation.condense_query` to resolve referential follow-ups (e.g. "how to do the same in react") against prior human turns before retrieval runs. This is sequential, not concurrent — retrieval depends on the condensed query. Retrieval still uses the shared hybrid retriever, and a second `assemble` call adds the retrieved chunks to the bundle. `Orchestrator.merge` receives the original `state["query"]`, not the condensed one, so the answer responds to what the user actually asked. `query_condensation.condense_query` is shared with `RagChain._condense` (see section 5) rather than duplicated.
-- `writer_node` persists every non-empty final answer, including static blocked refusals, through `MemoryManager.append_turn`.
-- The current uncommitted worktree wraps that append in a ten-second timeout and re-raises a timeout after logging it.
+- `backend/main.py:save_accepted_turn` persists the question and the final answer through `MemoryManager.append_turn` after every output check has passed. Static blocked refusals are saved too.
+- That save has a ten second limit. A failure or a timeout is logged and swallowed, so it loses one turn and does not break the response.
+- A withdrawn or cancelled answer saves nothing, neither the question nor the answer (D-041).
 - `MemoryManager.archive_session` summarizes and clears only sessions with at least five turns.
 - The LangGraph `AsyncRedisSaver` checkpoint is separate from conversation-turn storage even though both use Redis and the same session ID.
 
-### 7. Writer and SSE bridge
+### 7. SSE bridge and output checks
 
-`writer_node` is the final graph node for every branch.
-It appends the user query and non-empty `final_answer` to short-term memory, then returns no state fields and reaches `END`.
+No node runs after the answer is written.
+`blocked_node`, `rag_agent` and `orchestrator_node` each go straight to `END`, and `backend/main.py:generate` owns the output checks and the save (D-038, D-041).
 
-`backend/main.py:generate` translates graph events into the OpenAI-compatible stream:
+`generate` translates graph events into the OpenAI-compatible stream:
 
 1. It emits an assistant role chunk before content.
 2. It listens for `on_chat_model_stream` events tagged `final_answer`.
-3. It appends each delta to `full_answer` and yields the delta immediately.
-4. After each full `OUTPUT_CHECK_WINDOW_CHARS` increment, it calls `GuardrailClassifier.check_output` with all accumulated text.
-5. A blocked verdict emits a retraction marker, a `content_filter` finish chunk, and `[DONE]`, then returns.
-6. A static `blocked_node` response has no model stream, so `generate` detects that node's `on_chain_end` event and emits its `final_answer` as one chunk.
-7. Normal completion updates in-memory metrics, emits `finish_reason="stop"`, and emits `[DONE]`.
-8. An upstream connection error emits a dedicated service message; any other exception emits the generic failure message; both terminate normally at the protocol level.
+3. It adds each delta to an `OutputWindow` and yields the delta immediately.
+4. Each time the window holds `OUTPUT_CHECK_WINDOW_CHARS` of unchecked text, it calls `output_check_blocks` with that text plus the `OUTPUT_CHECK_OVERLAP_CHARS` characters before it.
+5. `GuardrailClassifier.check_output` first runs the free prompt-leak check. A match returns a blocked `leaked_prompt` verdict with no model call. Otherwise the model classifies the text.
+6. A blocked verdict, or an error from the check itself, emits a `content_filter` finish chunk and `[DONE]` with no marker text, and returns without saving.
+7. A static `blocked_node` response has no model stream, so `generate` takes its text from the root `on_chain_end` event and emits it as one chunk. Static refusals are never sent to the checker.
+8. After the stream ends, the unchecked rest is checked the same way.
+9. If every check passed, `save_accepted_turn` stores the question and answer, then `generate` updates in-memory metrics and emits `finish_reason="stop"` and `[DONE]`. The stop chunk carries a `citations` list from `chain/sources.py:build_sources` (D-043). The list is left out for a static refusal and for an answer that says nothing was found.
+10. An upstream connection error emits a dedicated service message, and any other exception emits the generic failure message. Neither saves the turn. A cancelled stream saves nothing.
+
+The final answer for the save, and the citations for the stop chunk, come from the root `on_chain_end` event, the one with no parent ids.
 
 ```mermaid
 sequenceDiagram
     participant Model as Tagged final-answer model
     participant Generate as backend/main.py:generate
+    participant Window as OutputWindow
     participant OutputGuard as check_output
+    participant Memory as save_accepted_turn
     participant Client as OpenAI SDK client
 
     loop For each model delta
         Model-->>Generate: on_chat_model_stream delta
-        Generate->>Generate: append to full_answer
+        Generate->>Window: add delta
         Generate-->>Client: yield delta immediately
-        alt New accumulated window is full
-            Generate->>OutputGuard: classify full_answer
-            alt blocked
-                OutputGuard-->>Generate: blocked verdict
-                Generate-->>Client: retraction marker
+        alt Window holds a full block of unchecked text
+            Generate->>OutputGuard: block plus overlap
+            alt blocked or check error
+                OutputGuard-->>Generate: blocked
                 Generate-->>Client: finish_reason content_filter
                 Generate-->>Client: data DONE
             else safe
-                OutputGuard-->>Generate: safe verdict
+                OutputGuard-->>Generate: safe
             end
         end
+    end
+    Generate->>OutputGuard: unchecked rest plus overlap
+    alt safe
+        Generate->>Memory: question and answer
+        Generate-->>Client: finish_reason stop
+        Generate-->>Client: data DONE
+    else blocked
+        Generate-->>Client: finish_reason content_filter
+        Generate-->>Client: data DONE
     end
 ```
 
 Current output-guardrail limits are part of the actual flow:
 
-- Already yielded text cannot be removed from the client.
-- An answer shorter than one configured window is not output-classified.
-- The final partial window after the last full check is not output-classified.
-- The SSE bridge explicitly emits tagged model streams and static `blocked_node` output.
+- Text already yielded cannot be removed from the stream. The client removes it when it sees the withdrawal.
+- Up to one window of text, plus text written while a check runs, can be on screen before a failure is known.
+- The window of 1,000 characters has not been measured against real answer lengths.
+- The orchestrator prompt is not part of the free leak check.
 - Other static final answers or untagged model paths are not explicitly bridged by the current generator.
 
 ## Frontend Flow (D-022, implemented)
@@ -591,15 +629,15 @@ flowchart TD
         COMP["composer: textarea + Send/Stop swap"]
     end
     SB -- "onSelectConversation(mock)" --> MSGS
-    COMP -- "send()/regenerate()" --> API["POST /v1/chat/completions (SSE)"]
-    API -- "delta tokens" --> MSGS
-    MSGS -- "content includes '[Response retracted'" --> WARN["WarningBanner"]
-    MSGS -- "stream finished ok" --> CITE["CitationList (mockCitations)"]
+    COMP -- "send()/regenerate()" --> API["POST /api/chat (lines of JSON)"]
+    API -- "token lines" --> MSGS
+    MSGS -- "withdrawn flag from the proxy" --> WARN["WarningBanner"]
+    MSGS -- "sources line from the proxy" --> CITE["CitationList"]
 ```
 
-State movement in `ChatContainer`: `messages: Message[]` (`id, role, content, error?, citations?`) is the single source of chat UI truth; `sessionId` ref regenerates on new-chat/sample-load; `abortRef`/`stoppedRef` own stream cancellation; `nearBottomRef` gates auto-scroll and is force-set true on send/regenerate/sample-load. Assistant messages get `error: true` only for non-abort failures; aborts return silently. Sidebar active item: `activeConversationId === null` means the live chat under "Today"; sending inside a loaded sample flips it to `'current'`.
+State movement in `ChatContainer`: `messages: Message[]` (`id, role, content, error?, withdrawn?, citations?`) is the single source of chat UI truth; `sessionId` ref regenerates on new-chat/sample-load; `abortRef`/`stoppedRef` own stream cancellation; `nearBottomRef` gates auto-scroll and is force-set true on send/regenerate/sample-load. Assistant messages get `error: true` only for non-abort failures; aborts return silently. Sidebar active item: `activeConversationId === null` means the live chat under "Today"; sending inside a loaded sample flips it to `'current'`.
 
-Failure paths: fetch/network errors render a destructive error card with a Try-again shortcut into `regenerate()`; guardrail retractions arrive as streamed text matching `[Response retracted` and are stripped from markdown, replaced by the banner. Both terminate in normal message rendering — no page-level error boundary exists client-side.
+Failure paths: fetch/network errors render a destructive error card with a Try-again shortcut into `regenerate()`; a withdrawn answer arrives as a `{"withdrawn": true}` line from `app/api/chat/route.ts`, which maps the `content_filter` finish reason to it (D-042). The chat window clears the answer text and shows the banner. Real sources arrive as a `{"sources": [...]}` line, which `lib/citations.ts:toCitations` turns into chips (D-043). Both terminate in normal message rendering, and no page-level error boundary exists client-side.
 
 
 

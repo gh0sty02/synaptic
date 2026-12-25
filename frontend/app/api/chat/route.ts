@@ -31,8 +31,22 @@ export async function POST(request: Request) {
     async start(controller) {
       try {
         for await (const chunk of upstream) {
-          const token = chunk.choices[0]?.delta?.content ?? '';
-          if (token) controller.enqueue(encoder.encode(token));
+          const choice = chunk.choices[0];
+          const token = choice?.delta?.content ?? '';
+          if (token) {
+            controller.enqueue(encoder.encode(`${JSON.stringify({ token })}\n`));
+          }
+          const sources = (chunk as { citations?: unknown }).citations;
+          if (Array.isArray(sources) && sources.length > 0) {
+            controller.enqueue(
+              encoder.encode(`${JSON.stringify({ sources })}\n`),
+            );
+          }
+          if (choice?.finish_reason === 'content_filter') {
+            controller.enqueue(
+              encoder.encode(`${JSON.stringify({ withdrawn: true })}\n`),
+            );
+          }
         }
       } catch (err) {
         if (!request.signal.aborted) {
@@ -45,6 +59,6 @@ export async function POST(request: Request) {
   });
 
   return new Response(stream, {
-    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8' },
   });
 }

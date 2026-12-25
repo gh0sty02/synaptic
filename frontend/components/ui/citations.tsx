@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react';
-import type { Citation } from '@/lib/mock';
+import type { Citation } from '@/lib/citations';
 
 export function CitationList({ citations }: { citations: Citation[] }) {
   if (citations.length === 0) return null;
@@ -12,7 +12,11 @@ export function CitationList({ citations }: { citations: Citation[] }) {
           href={c.url}
           target="_blank"
           rel="noreferrer"
-          title={`${c.title} · relevance ${c.score.toFixed(2)}`}
+          title={
+            c.score === null
+              ? c.title
+              : `${c.title} · relevance ${c.score.toFixed(2)}`
+          }
           className="group/cite flex max-w-[280px] items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1 font-mono text-[11px] text-muted-foreground transition-colors duration-150 hover:border-ring/50 hover:text-foreground"
         >
           <span>{c.index}</span>

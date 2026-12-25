@@ -460,7 +460,7 @@ Convert any input-classifier exception into a blocked `classifier_error` verdict
 ## D-013: Check accumulated streamed output in configurable windows
 
 - Date: 2026-08-06
-- Status: Accepted on `feat/guardrails`
+- Status: Accepted on `feat/guardrails`. The unchecked-text tradeoffs and the retraction marker are superseded by D-038 and D-042.
 - Phase: Phase 4
 - Scope: `backend/main.py`, `backend/guardrails/classifier.py`, and `backend/evals/guardrail_runner.py`
 - Evidence: Commit `144dc24` and the current SSE generator
@@ -1550,3 +1550,256 @@ The gain in finding right posts holds on new questions.
 The gain on unanswerable questions seen on the development questions (8 against 7 of 15) does not hold: here the new setup is one question worse.
 Rejecting unanswerable questions is therefore about the same as before, roughly half.
 No setting was changed after this run.
+
+## D-038: Show the answer first, check each part, and withdraw the whole answer on a failure
+
+- Date: 2026-12-20.
+- Status: Implemented on `feat/phase4-guardrail-routing`.
+- Phase: Phase 4
+- Scope: `backend/main.py`, `backend/guardrails/output_window.py`, `backend/guardrails/classifier.py`, and `backend/tests/test_stream_outcomes.py`.
+- Supersedes: the "not checked" tradeoffs in D-013.
+- Rationale confidence: Verified for behavior and inferred for the cost figures.
+
+### Context
+
+D-013 sent every chunk before checking it.
+An answer shorter than one window was never checked, and neither was the last partial window.
+A leak that sat in the unchecked tail went out with no check at all.
+
+### Decision
+
+- Text is still sent as it is written, so the user sees the answer stream.
+- Each full window of new text is checked while the answer is still being written.
+- When the answer ends, the unchecked rest is checked as a final step, so every character is checked once.
+- Each check also reads the 200 characters before its new text, so a leak that crosses a window edge is still seen. `GUARDRAIL_OUTPUT_OVERLAP_CHARS` sets this.
+- If any check fails, or the check itself raises an error, writing stops and the whole answer is withdrawn.
+- A withdrawn answer ends with the `content_filter` finish reason and no marker text.
+- Static refusals from the blocked node are never sent to the checker.
+
+### Alternatives Considered
+
+- Hold the whole answer until it passes. Rejected because it removes streaming.
+- Withdraw only the block that failed. Rejected because the earlier blocks came from the same answer, and the user chose to withdraw everything.
+- Re-read the whole answer at each check. Rejected because the reading grows with the square of the length. An 8,000 character answer costs about 36,000 characters of reading that way and about 9,400 with the overlap.
+
+### Accepted Tradeoffs
+
+- Up to one window of text, plus whatever is written while a check runs, can reach the screen before a failure is known.
+- The window stays at 1,000 characters, borrowed from a documented limit of another vendor, until real answer lengths are measured.
+- A failing checker withdraws the answer, so a checker outage costs answers instead of letting them through.
+
+### Consequences
+
+- The window and overlap are the two numbers to tune once answer lengths are measured.
+- `flow.md` shows the check order.
+
+## D-039: Block answers that repeat the system instructions with a free check
+
+- Date: 2026-12-20.
+- Status: Implemented on `feat/phase4-guardrail-routing`.
+- Phase: Phase 4
+- Scope: `backend/guardrails/leak_check.py` and `backend/guardrails/classifier.py`.
+- Rationale confidence: Verified.
+
+### Decision
+
+- Before each model call, `check_output` compares the text with the system prompt and both guardrail prompts.
+- Eight matching words in a row block the text, with case and punctuation ignored. A block from this check uses the reason `leaked_prompt`.
+- The check can only add blocks. A text that passes it still goes to the model.
+- The sentence "I could not find enough information in the retrieved context." is exempt, because the system prompt tells the model to say it word for word.
+- The orchestrator prompt is not protected yet, because importing it into the classifier would be a circular import.
+
+### Evidence
+
+- The check found 0 matches on 135,000 real posts, so it does not block normal answers.
+
+### Consequences
+
+- A leak of the protected prompts is stopped without a model call and without waiting for a window to fill.
+- Protecting the orchestrator prompt is a later item.
+
+## D-040: Send a triage "blocked" intent to a refusal and accept only intents the graph can route
+
+- Date: 2026-12-20.
+- Status: Implemented on `feat/phase4-guardrail-routing`.
+- Phase: Phase 4
+- Scope: `backend/agents/graph.py` and `backend/agents/nodes/triage.py`.
+- Supersedes: the route table row in `flow.md` that sent `blocked` to the RAG agent.
+- Rationale confidence: Verified.
+
+### Decision
+
+- `route_query` returns `blocked` for that intent, and the graph sends it to the blocked node, which writes the static refusal.
+- A blocked question never reaches search or the answer model.
+- The triage model output is limited to `rag`, `memory`, `multi` and `blocked`, so any other value fails when it is read instead of being routed by accident.
+
+### Consequences
+
+- The input check still stops most bad questions first, so this path is a second layer.
+- "Withdrawn" applies only to an answer that was already started. A blocked question is stopped before any answer exists.
+
+## D-041: Save the turn only after the answer passes, and remove the writer node
+
+- Date: 2026-12-20.
+- Status: Implemented on `feat/phase4-guardrail-routing`.
+- Phase: Phase 4
+- Scope: `backend/agents/graph.py`, `backend/main.py`, and the deleted `backend/agents/nodes/writer_node.py`.
+- Rationale confidence: Verified.
+
+### Context
+
+The writer node saved the question and answer inside the graph.
+That ran before the last output check, so a withdrawn answer was already in memory and would be fed back to later questions.
+
+### Decision
+
+- Every path now ends the graph directly, and the writer node is deleted.
+- `generate` reads the final answer from the root `on_chain_end` event of the graph.
+- After all checks pass, `save_accepted_turn` appends the question and answer to short-term memory.
+- A withdrawn or cancelled answer saves nothing, neither the question nor the answer.
+- Static refusals are saved, as before.
+- The save has a ten second limit. A failure is logged and does not break the response.
+
+### Consequences
+
+- A save failure used to break the request and now only loses that turn.
+- Each path through the graph no longer shares one last node, so any new path must end the graph and rely on `generate` to save.
+
+## D-042: Show a withdrawn answer as a notice instead of matching marker text
+
+- Date: 2026-12-20.
+- Status: Implemented on `feat/phase4-guardrail-routing`. Not yet run against a live backend.
+- Phase: Phase 4
+- Scope: `frontend/app/api/chat/route.ts`, `frontend/components/ui/chat-container.tsx`, and `frontend/lib/mock.ts`.
+- Supersedes: the `[Response retracted` marker in D-022 and D-013.
+- Rationale confidence: Verified for types and lint, unverified in a browser against the backend.
+
+### Decision
+
+- The chat proxy turns the stream into lines of JSON: `{"token": ...}` for text and `{"withdrawn": true}` when the finish reason is `content_filter`.
+- The chat window reads those lines, clears the answer text on a withdrawal, and shows a notice that the safety check withdrew the answer.
+- No part of the answer text is matched against a marker string any more.
+
+### Consequences
+
+- A model that writes the old marker text can no longer fake or hide a withdrawal.
+- The frontend has no automated tests, so this path is checked by hand.
+
+## D-043: Send real sources with the stop chunk and delete the sample chips
+
+- Date: 2026-12-21.
+- Status: Implemented on `feat/phase4-guardrail-routing`. Checked against the running backend for three questions, not yet seen in the browser.
+- Phase: Phase 4
+- Scope: `backend/chain/sources.py` (new), `backend/agents/nodes/rag_agent.py`, `backend/main.py`, `frontend/app/api/chat/route.ts`, `frontend/lib/citations.ts` (new), `frontend/lib/mock.ts`, `frontend/components/ui/chat-container.tsx`, and `frontend/components/ui/citations.tsx`.
+- Supersedes: the placeholder chips in D-022 and its rejected alternative of sending citations from `backend/main.py`.
+- Comprehension gate: skipped at the user's request. The quiz was started and not finished.
+- Rationale confidence: Verified for behavior.
+
+### Context
+
+The chat window showed sample chips, picked from a fixed list, under every finished message.
+That included refusals, and the chips were not the posts the answer used.
+The backend kept only the title and score of each retrieved post, so it had no link to send.
+
+### Decision
+
+- `extract_citations` also keeps the post id. Every stored post is a Stack Overflow question, so the link is `https://stackoverflow.com/questions/<id>`.
+- `chain/sources.py:build_sources` turns the citations into `title`, `url` and `score`, one per post, in rank order.
+- The stop chunk carries them in a `citations` field. The field is left out when the list is empty.
+- The list is empty for a static refusal, for a withdrawn answer, and for an answer that contains the sentence "I could not find enough information in the retrieved context."
+- The chat proxy passes the list on as one line of JSON, `{"sources": [...]}`.
+- The chat window shows the chips it is sent. The sample list and `mockCitations` are deleted, including from the sample conversations.
+
+### Accepted Tradeoffs
+
+- The "found nothing" case is detected by matching one sentence of model output. If the model words the gap differently, the chips still show.
+- The chips list the posts that were retrieved, not the posts the answer actually used. A weak retrieval therefore shows weak sources. This is how the question "what does len([]) return" showed a post about a password cracker.
+
+### Consequences
+
+- The stream now has one extra field, so any other client of `/v1/chat/completions` can ignore or use it.
+- Source quality equals retrieval quality, which is the next topic.
+
+## D-044: Use a hosted reranker, Cohere Rerank 5 Fast, with the local model as fallback
+
+- Date: 2026-12-25.
+- Status: Chosen on benchmark evidence. Not implemented. This step changes no application code.
+- Phase: Phase 1.2 - Retrieval Quality
+- Scope: planned for `backend/retrieval/reranker.py`, `backend/settings.py`, `backend/evals/retrieval_runner.py` and their tests. This record adds `evals/queries.fresh.jsonl`.
+- Supersedes: the choice of GTE ModernBERT as the only reranker in D-037. It stays as the fallback.
+- Comprehension gate: pending, to be passed before any code is edited.
+- Rationale confidence: Observed on the benchmark. Not checked end to end.
+
+### Context
+
+The local reranker takes about 35 seconds per question on the development laptop without a graphics card.
+On the development questions it returned nothing for 8 of 15 unanswerable questions, and on the kept-aside questions for 5 of 10.
+A weak match then reaches the answer step, as with the question about `len([])`.
+OpenRouter hosts rerank models behind one endpoint, `/api/v1/rerank`, and the existing key works with it.
+
+### Comparison on the 87 development questions
+
+Each question used the merged pool of about 115 posts, each cut to 4,000 characters.
+3 of the 72 answerable questions have no right post in the pool, so 69 is the best any reranker can reach.
+The cutoff is the best one found on the same questions, so these figures are optimistic.
+
+| Setup | Right post in final three, of 72 | Unanswerable with nothing returned, of 15 | Cutoff | Seconds per question | Cost per question |
+|---|---|---|---|---|---|
+| GTE ModernBERT 1024, local | 66 | 8 | 0.82 | about 35 on CPU | 0 |
+| Cohere Rerank 5 Fast | 66 | 15 | 0.32 | 1.2 | $0.0015 |
+| Cohere Rerank 5 Pro | 68 | 14 | 0.42 | 1.5 | $0.0035 |
+| MongoDB Rerank 2.5 | 69 | 14 | 0.61 | 2.1 | $0.0037 |
+| NVIDIA Nemotron 3.5 Rerank 8B | 69 | 15 | 0.056 | 3.5 | $0.0039 |
+
+- The Nemotron scores sit close to zero, and at cutoff 0.1 it already drops to 41 of 72, so its cutoff is fragile.
+- The free Nemotron version was degraded, then timed out after 60 seconds.
+- Qwen3 Reranker 8B was not run, to save cost.
+- Sending fewer or shorter posts to Cohere Rerank 5 Fast lost right posts: the top 20 cut to 1,500 characters found 61, the top 30 cut to 2,000 found 60, the top 60 at full length found 61, and all posts cut to 2,000 found 65 (best cutoff for each).
+- The full pool at full length is the only version that kept quality.
+
+### Check on 100 fresh questions
+
+- `evals/queries.fresh.jsonl` has 60 answerable questions and 40 unanswerable ones, 20 clear misses and 20 near misses.
+- A separate agent wrote them without seeing any reranker result, and none of their posts appear in the development or kept-aside labels.
+- Each unanswerable question was searched by title and by BM25 and discarded when a stored post answered it.
+- Labels are checked by the assistant, not by a person. BM25 is noisy, so a stored post with an unrelated title may also answer a question.
+- The run used Cohere Rerank 5 Fast at the cutoff chosen on the development questions, once, for $0.149.
+
+| Cutoff | Right post in final three, of 60 | Unanswerable with nothing returned, of 40 |
+|---|---|---|
+| 0 | 60 | 0 |
+| 0.32 | 60 | 22 |
+| 0.4 | 60 | 27 |
+| 0.5 | 59 | 36 |
+
+All 187 questions together, Cohere Rerank 5 Fast:
+
+| Cutoff | Right post in final three, of 132 | Unanswerable with nothing returned, of 55 |
+|---|---|---|
+| 0.3 | 126 | 35 |
+| 0.4 | 125 | 42 |
+| 0.5 | 123 | 51 |
+| 0.6 | 121 | 54 |
+
+### Decision
+
+- Use Cohere Rerank 5 Fast through OpenRouter, with every post cut to 4,000 characters and the full merged pool sent.
+- Use a cutoff of about 0.5. The 0.32 chosen on the development questions kept every right post but returned nothing for only 22 of 40 unanswerable fresh questions.
+- Keep GTE ModernBERT as the fallback when the hosted call fails. It keeps its own cutoff of 0.82, because each model scores on its own scale.
+- The cutoff is set per reranker.
+
+### Accepted Tradeoffs
+
+- The question and the text of about 115 posts leave the machine on every request.
+- The cost is about $1.50 per 1,000 questions.
+- An outage, a timeout or a rate limit is possible, so the fallback is part of the design.
+- Cohere Rerank 5 Pro finds 2 more of 72 right posts on the development questions for 2.3 times the price. That gap is inside the noise of 72 questions.
+- The cutoff of 0.5 was chosen after the fresh results were seen, so no untouched questions remain. The kept-aside questions were used once for D-037.
+- At 0.5, 4 of 55 unanswerable questions still return a post, and 9 of 132 answerable questions lose their right post.
+- The comparison used throwaway scripts outside the repository, so only the figures above are kept. The benchmark runner has to learn the hosted reranker before the choice can be repeated.
+
+### Consequences
+
+- The next step is the design and the quiz, then the code.
+- A small end-to-end check with a few unanswerable questions follows the code, before the choice is called final.
+- `cross-encoder/ms-marco-MiniLM-L-6-v2` is still to be deleted from the local model cache once the application no longer uses it.

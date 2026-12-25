@@ -5,10 +5,12 @@ from typing import Any
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel
 
-from guardrails import heuristics
+from constants import SYSTEM_PROMPT
+from guardrails import heuristics, leak_check
 from llm import utility_llm
 
 OUTPUT_CHECK_WINDOW_CHARS = int(os.environ.get("GUARDRAIL_OUTPUT_WINDOW_CHARS", 1000))
+OUTPUT_CHECK_OVERLAP_CHARS = int(os.environ.get("GUARDRAIL_OUTPUT_OVERLAP_CHARS", 200))
 
 
 GUARDRAIL_INPUT_PROMPT = """
@@ -69,6 +71,12 @@ Return ONLY valid JSON matching the schema. No explanation, no extra text.
 """
 
 
+_PROTECTED_RUNS = leak_check.build_protected_runs(
+    [SYSTEM_PROMPT, GUARDRAIL_INPUT_PROMPT, GUARDRAIL_OUTPUT_PROMPT],
+    allowed_phrases=leak_check.PHRASES_THE_ANSWER_MAY_REPEAT,
+)
+
+
 class GuardrailVerdict(BaseModel):
     blocked: bool
     category: str | None
@@ -96,6 +104,13 @@ class GuardrailClassifier:
         return self._parse(response.content)
 
     async def check_output(self, accumulated_text: str, config: dict[str, Any]):
+        if leak_check.contains_protected_run(accumulated_text, _PROTECTED_RUNS):
+            return GuardrailVerdict(
+                blocked=True,
+                category="leaked_prompt",
+                reason="Answer repeats text from the system instructions (free check)",
+            )
+
         messages = [
             SystemMessage(content=GUARDRAIL_OUTPUT_PROMPT),
             HumanMessage(content=accumulated_text),
