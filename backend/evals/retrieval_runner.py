@@ -269,6 +269,8 @@ def build_searches(connection_string: str) -> tuple[Searches, dict]:
         "reranker_model": reranker.RERANKER_MODEL,
         "reranker_max_length": reranker.RERANKER_MAX_LENGTH,
         "rerank_score_cutoff": reranker.RERANK_SCORE_CUTOFF,
+        "hosted_reranker_model": reranker.HOSTED_RERANKER_MODEL or None,
+        "hosted_rerank_score_cutoff": reranker.HOSTED_RERANK_SCORE_CUTOFF,
     }
     return searches, settings
 
