@@ -1826,7 +1826,6 @@ All 187 questions together, Cohere Rerank 5 Fast:
 
 - A circuit breaker. During a long outage every question waits for the timeout before it falls back.
 - A count of fallbacks in a benchmark run. A run with failures would mix two scorers, so the log has to be checked for warnings.
-- Matching variants of the not-found sentence in `chain/sources.py`.
 
 ### Consequences
 

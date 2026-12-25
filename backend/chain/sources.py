@@ -3,7 +3,7 @@ from typing import Any
 from guardrails.leak_check import PHRASES_THE_ANSWER_MAY_REPEAT
 
 STACKOVERFLOW_QUESTION_URL = "https://stackoverflow.com/questions/{}"
-NOT_FOUND_SENTENCE = PHRASES_THE_ANSWER_MAY_REPEAT[0]
+NOT_FOUND_SENTENCE = PHRASES_THE_ANSWER_MAY_REPEAT[0].rstrip(".")
 
 
 def build_sources(answer: str, citations: list[dict[str, Any]]) -> list[dict[str, Any]]:
