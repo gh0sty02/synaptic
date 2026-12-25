@@ -1,0 +1,31 @@
+{
+  "valid": false,
+  "failed_scores": {
+    "llm_context_precision_without_reference": 8,
+    "context_recall": 7
+  },
+  "commit": "bec1de9",
+  "sample_size": 50,
+  "zero_context_questions": 5,
+  "hybrid_search_enabled": "true",
+  "sparse_retriever": "bm25",
+  "metrics": "precision-recall",
+  "llm_model": "z-ai/glm-5.3-flash",
+  "eval_model": "z-ai/glm-5.3-flash",
+  "eval_extra_body": {
+    "reasoning": {
+      "effort": "low"
+    }
+  },
+  "retrieval": {
+    "top_k": 3,
+    "dense_score_cutoff": 0.35,
+    "rerank_score_cutoff": 0.0,
+    "bm25_top_k": 20,
+    "bm25_min_score": 20.0
+  },
+  "scores": {
+    "llm_context_precision_without_reference": 0.48015873012023813,
+    "context_recall": 0.08010335917312661
+  }
+}

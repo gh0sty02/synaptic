@@ -57,7 +57,7 @@ All agents call the same model through one OpenAI-compatible endpoint (`LLM_MODE
 | Sparse retrieval    | BM25 inside Postgres via the ParadeDB `pg_search` extension (`retrieval/bm25_retriever.py`) |
 | Hybrid fusion       | Dense + BM25 candidate union, cross-encoder reranked (`retrieval/hybrid.py`)   |
 | Query expansion     | HyDE — hypothetical document embedding (`retrieval/hyde.py`), gated by `use_hyde` |
-| Reranker            | Alibaba-NLP/gte-reranker-modernbert-base (sentence-transformers)               |
+| Reranker            | Optional hosted Cohere Rerank 5 Fast through OpenRouter, with Alibaba-NLP/gte-reranker-modernbert-base (sentence-transformers) as the local fallback |
 | Context engineering | Per-agent token budgets + LLMLingua compression on overflow (`context/engineer.py`, `context/optimiser.py`) |
 | Short-term memory   | Redis (sliding window, ~10 turns, 24h TTL)                                     |
 | Long-term memory    | pgvector (session summaries, linear relevance decay)                           |
@@ -117,6 +117,13 @@ RETRIEVAL_SCORE_CUTOFF=0.35
 RERANKER_MODEL=Alibaba-NLP/gte-reranker-modernbert-base
 RERANKER_MAX_LENGTH=1024
 RERANK_SCORE_CUTOFF=0.82
+# Hosted reranker through OpenRouter. Leave the model empty to rerank only with the local model.
+# The question and the first 4000 characters of each retrieved post are sent to the hosted model.
+# Needs LLM_BASE_URL and LLM_API_KEY to point at OpenRouter. The local model is the fallback.
+HOSTED_RERANKER_MODEL=
+HOSTED_RERANK_SCORE_CUTOFF=0.5
+HOSTED_RERANK_TIMEOUT_SECONDS=10
+HOSTED_RERANK_MAX_CHARACTERS=4000
 
 # Observability (Langfuse)
 LANGFUSE_SECRET_KEY=your-langfuse-secret-key

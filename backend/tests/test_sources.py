@@ -55,5 +55,11 @@ def test_an_answer_that_mentions_the_gap_inside_longer_text_has_no_sources():
     assert build_sources(answer, [citation("1")]) == []
 
 
+def test_an_answer_that_continues_the_not_found_sentence_has_no_sources():
+    answer = "I could not find enough information in the retrieved context to answer your question about Nim."
+
+    assert build_sources(answer, [citation("1")]) == []
+
+
 def test_no_citations_give_no_sources():
     assert build_sources("Use kill.", []) == []

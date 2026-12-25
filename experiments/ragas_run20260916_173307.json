@@ -1,0 +1,11 @@
+{
+  "commit": "858d456",
+  "sample_size": 50,
+  "hybrid_search_enabled": "true",
+  "sparse_retriever": "bm25",
+  "metrics": "precision-recall",
+  "scores": {
+    "llm_context_precision_without_reference": 0.41166666663025003,
+    "context_recall": 0.08503968253968253
+  }
+}

@@ -21,11 +21,12 @@ Historical phase prose does not override present code.
 
 ### Remote reranker (D-044)
 
-Status: chosen, not implemented. No application code has changed.
+Status: implemented on `feat/hosted-reranker`, 108 backend tests pass. An end-to-end check of 17 questions ran against the live service on 2026-12-26, plus a forced fallback on 2 questions. The chat window has not been checked in a browser.
 
-- Planned: `backend/retrieval/reranker.py` sends the query and the merged pool to Cohere Rerank 5 Fast through OpenRouter, with each post cut to 4,000 characters.
-- Planned: posts scoring below about 0.5 are dropped, and the top three are kept.
-- Planned: if the hosted call fails, the local GTE ModernBERT model reranks instead, with its own cutoff of 0.82.
+- With `HOSTED_RERANKER_MODEL` set, `backend/retrieval/reranker.py:rerank` sends the query and the merged pool to the hosted model through OpenRouter, with each post cut to 4,000 characters.
+- Posts scoring below 0.5 are dropped, and the top three are kept.
+- If the hosted call fails, the local GTE ModernBERT model reranks instead, with its own cutoff of 0.82.
+- With the setting empty, only the local model runs, as before.
 - The retrieval stages before the reranker do not change.
 
 ### Phase 4: output checks, blocked routing and saving (D-038 to D-042)

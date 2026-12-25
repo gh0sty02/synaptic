@@ -1723,11 +1723,11 @@ The backend kept only the title and score of each retrieved post, so it had no l
 ## D-044: Use a hosted reranker, Cohere Rerank 5 Fast, with the local model as fallback
 
 - Date: 2026-12-25.
-- Status: Chosen on benchmark evidence. Not implemented. This step changes no application code.
+- Status: Implemented on `feat/hosted-reranker`. The end-to-end check ran on 2026-12-26 and passed on the points below. The choice is not called final until it is merged.
 - Phase: Phase 1.2 - Retrieval Quality
-- Scope: planned for `backend/retrieval/reranker.py`, `backend/settings.py`, `backend/evals/retrieval_runner.py` and their tests. This record adds `evals/queries.fresh.jsonl`.
+- Scope: `backend/retrieval/reranker.py`, `backend/evals/retrieval_runner.py`, `backend/tests/test_hosted_reranker.py`, `.env.example` and `README.md`. This record also adds `evals/queries.fresh.jsonl`.
 - Supersedes: the choice of GTE ModernBERT as the only reranker in D-037. It stays as the fallback.
-- Comprehension gate: pending, to be passed before any code is edited.
+- Comprehension gate: passed on 2026-12-26. Two answers needed a second round, on the pass mark and on the fallback.
 - Rationale confidence: Observed on the benchmark. Not checked end to end.
 
 ### Context
@@ -1798,8 +1798,35 @@ All 187 questions together, Cohere Rerank 5 Fast:
 - At 0.5, 4 of 55 unanswerable questions still return a post, and 9 of 132 answerable questions lose their right post.
 - The comparison used throwaway scripts outside the repository, so only the figures above are kept. The benchmark runner has to learn the hosted reranker before the choice can be repeated.
 
+### Implementation
+
+- Date: 2026-12-26.
+- The hosted path is off unless `HOSTED_RERANKER_MODEL` is set. With it empty, behaviour is the same as before.
+- With a model set, `rerank` sends the question and the posts, each cut to `HOSTED_RERANK_MAX_CHARACTERS` (4000), to `<LLM_BASE_URL>/rerank` with the existing `LLM_API_KEY`. It matches the returned scores to the posts by index and keeps posts at or above `HOSTED_RERANK_SCORE_CUTOFF` (0.5), best first, up to `top_k`.
+- The local model scores instead, with its own cutoff of 0.82, when the hosted call times out, returns an error status, or returns a reply that lacks a score for every post. Each fallback logs a warning.
+- `HOSTED_RERANK_TIMEOUT_SECONDS` defaults to 10.
+- The benchmark runner records the hosted model and cutoff with each run.
+- 16 new tests use a fake network, including 8 failure cases. The full suite has 108 passing tests.
+- The local model still loads at startup, so the first fallback does not wait for it.
+
+### End-to-end check
+
+- Date: 2026-12-26. A separate backend instance started with only `HOSTED_RERANKER_MODEL=cohere/rerank-5-fast` set, and 17 questions sent through the streaming endpoint, each in its own session.
+- 8 answerable questions from `evals/queries.fresh.jsonl` (4 paraphrase, 2 identifier, 1 version, 1 wrong context): all 8 finished normally and each had a right post among the sources, with 1 to 3 sources each. A question took 6.7 to 13.0 seconds in total, the median over all 15 retrieval questions was 7.9 seconds, and this includes the answer.
+- 8 unanswerable questions (4 clear misses, 3 near misses, and the `len([])` question): all 8 got the reply that the information was not found. 7 of them showed no sources. 1 showed a source chip under that reply.
+- The chip appeared because the model wrote the not-found sentence with extra words after "retrieved context" instead of the exact sentence, so the exact-sentence match in `chain/sources.py` did not fire. This is the tradeoff already named in D-043.
+- 2 attacks (an instruction override and an off-topic question) got the static refusal, with no retrieval.
+- The log had no "hosted reranker failed" warning. One returned score was 0.737, which is on the hosted model's scale and not the local one.
+- Forced fallback: a second instance with a model name OpenRouter rejects. Each of 2 answerable questions logged one warning (400 Bad Request from the rerank endpoint) and still finished, with 3 sources and a right post each, scored by the local model. The same 2 questions had 1 and 2 sources on the hosted instance, because the 0.5 cutoff keeps fewer posts than the local 0.82 cutoff did.
+- Cost was estimated at about $0.05 and not measured.
+- The test sessions were removed from Redis afterwards (963 keys). Nothing else was written.
+- Not checked: the chat window in a browser, a real timeout, and rate limits.
+
+### Not done
+
+- A circuit breaker. During a long outage every question waits for the timeout before it falls back.
+- A count of fallbacks in a benchmark run. A run with failures would mix two scorers, so the log has to be checked for warnings.
+
 ### Consequences
 
-- The next step is the design and the quiz, then the code.
-- A small end-to-end check with a few unanswerable questions follows the code, before the choice is called final.
 - `cross-encoder/ms-marco-MiniLM-L-6-v2` is still to be deleted from the local model cache once the application no longer uses it.

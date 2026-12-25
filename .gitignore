@@ -17,3 +17,9 @@ docs/
 data/
 
 .eval_cache/
+.lavish
+.playwright-mcp
+animations/
+linkedin/
+traces/
+.backpassrc.json

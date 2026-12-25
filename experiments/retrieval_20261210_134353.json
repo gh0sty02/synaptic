@@ -1,0 +1,3024 @@
+{
+  "run_at": "2026-12-10T13:43:53",
+  "questions_file": "queries.dev.jsonl",
+  "questions_hash": "a8c9dafd981fceaa649da7d649a51f241c14e14be3806e2b1db7b3d4054900c8",
+  "corpus": {
+    "indexed_documents": 132974,
+    "content_hash": "09fba3e453e4229a0f38ef0450bbcfe7",
+    "embeddings": [
+      "nomic-ai/nomic-embed-text-v1.5 1.5"
+    ]
+  },
+  "retrieval": {
+    "embedding_model": "nomic-ai/nomic-embed-text-v1.5",
+    "bm25_top_k": 20,
+    "bm25_min_score": 0.0,
+    "dense_top_k": 100,
+    "dense_similarity_cutoff": 0.35,
+    "final_top_k": 3,
+    "rerank_score_cutoff": 0.0
+  },
+  "working_tree": {
+    "commit": "4c050394dee30ca813b96c8d79b7832da6766139",
+    "uncommitted_changes": true
+  },
+  "summary": {
+    "counts": {
+      "total": 37,
+      "scored": 37,
+      "failed": 0,
+      "unverified_labels": 37
+    },
+    "overall": {
+      "bm25": {
+        "recall_at_20": 0.6562,
+        "recall_at_5": 0.6458,
+        "reciprocal_rank": 0.5896
+      },
+      "dense": {
+        "recall_at_20": 0.9688,
+        "recall_at_5": 0.875,
+        "reciprocal_rank": 0.7682
+      },
+      "candidates": {
+        "recall": 0.9688
+      },
+      "final": {
+        "recall": 0.7396,
+        "reciprocal_rank": 0.7031
+      }
+    },
+    "by_slice": {
+      "identifier": {
+        "bm25": {
+          "recall_at_20": 1.0,
+          "recall_at_5": 0.9667,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "recall_at_20": 1.0,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "recall": 1.0
+        },
+        "final": {
+          "recall": 0.9667,
+          "reciprocal_rank": 1.0
+        }
+      },
+      "paraphrase": {
+        "bm25": {
+          "recall_at_20": 0.1,
+          "recall_at_5": 0.1,
+          "reciprocal_rank": 0.02
+        },
+        "dense": {
+          "recall_at_20": 0.9,
+          "recall_at_5": 0.7,
+          "reciprocal_rank": 0.4688
+        },
+        "candidates": {
+          "recall": 0.9
+        },
+        "final": {
+          "recall": 0.3,
+          "reciprocal_rank": 0.25
+        }
+      },
+      "version": {
+        "bm25": {
+          "recall_at_20": 1.0,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "recall_at_20": 1.0,
+          "recall_at_5": 1.0,
+          "reciprocal_rank": 0.9286
+        },
+        "candidates": {
+          "recall": 1.0
+        },
+        "final": {
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      },
+      "wrong_context": {
+        "bm25": {
+          "recall_at_20": 0.6,
+          "recall_at_5": 0.6,
+          "reciprocal_rank": 0.3333
+        },
+        "dense": {
+          "recall_at_20": 1.0,
+          "recall_at_5": 0.8,
+          "reciprocal_rank": 0.6786
+        },
+        "candidates": {
+          "recall": 1.0
+        },
+        "final": {
+          "recall": 0.8,
+          "reciprocal_rank": 0.6
+        }
+      }
+    },
+    "absent": {
+      "questions": 5,
+      "returned_nothing": 4
+    }
+  },
+  "results": [
+    {
+      "query_id": "dev-001",
+      "query": "I pushed a commit I did not mean to. How do I take it back on my machine and on the server?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "verified": false,
+      "seconds": 8.437,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "2964120",
+            "10067930",
+            "79576251",
+            "79106829",
+            "78978238",
+            "22365370",
+            "79301765",
+            "10890380",
+            "2963250",
+            "18411200",
+            "18046410",
+            "35052210",
+            "22747180",
+            "15648360",
+            "4348590",
+            "78737540",
+            "78767097",
+            "12042220",
+            "79679434",
+            "2230500"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "6807520",
+            "78978238",
+            "78721208",
+            "15648360",
+            "20977530",
+            "6794110",
+            "22682870",
+            "22365370",
+            "78629749",
+            "30893040",
+            "10153760",
+            "6459080",
+            "12959520",
+            "1459150",
+            "79576251",
+            "2327050",
+            "5202120",
+            "11482180",
+            "4613500",
+            "1690550"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.08333333333333333
+        },
+        "candidates": {
+          "returned": 55,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "78978238",
+            "10153760",
+            "22747180"
+          ],
+          "recall": 0.0,
+          "reciprocal_rank": 0.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-002",
+      "query": "I used amend when I meant to make a separate commit. Can I split them again?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.32,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79081190",
+            "78792272",
+            "2327050",
+            "78740340",
+            "18541660",
+            "1440050",
+            "900560",
+            "5587880",
+            "79677840",
+            "79486041",
+            "9110310",
+            "79313460",
+            "79503199",
+            "5956300",
+            "13885390",
+            "8646720",
+            "34073190",
+            "2187000",
+            "79591639",
+            "493450"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "5587880",
+            "79040485",
+            "6807520",
+            "493450",
+            "1459150",
+            "6618730",
+            "1440050",
+            "79306517",
+            "79507770",
+            "5189560",
+            "4795600",
+            "4204460",
+            "1463340",
+            "5202120",
+            "900560",
+            "34328520",
+            "8646720",
+            "9110310",
+            "79004196",
+            "4881190"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.2
+        },
+        "candidates": {
+          "returned": 53,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "1440050",
+            "1459150",
+            "5587880"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 0.5
+        }
+      }
+    },
+    {
+      "query_id": "dev-003",
+      "query": "my container stops right after I start it in detached mode",
+      "slice": "paraphrase",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.324,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "34029680",
+            "79510681",
+            "79272968",
+            "79219067",
+            "79381348",
+            "78800331",
+            "78916813",
+            "79120401",
+            "78834777",
+            "18472840",
+            "2031070",
+            "79089937",
+            "17203490",
+            "78901292",
+            "79340988",
+            "6355930",
+            "78892616",
+            "79319740",
+            "79556370",
+            "79589318"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "34029680",
+            "28212380",
+            "79085639",
+            "78856500",
+            "16047960",
+            "78760194",
+            "79635536",
+            "78892616",
+            "79265296",
+            "2190300",
+            "9374530",
+            "79622808",
+            "26539650",
+            "8072700",
+            "78845262",
+            "79595281",
+            "79396065",
+            "78878708",
+            "78678312",
+            "6460370"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.5
+        },
+        "candidates": {
+          "returned": 57,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "34029680",
+            "79219067",
+            "79381348"
+          ],
+          "recall": 0.0,
+          "reciprocal_rank": 0.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-004",
+      "query": "I started a JavaScript server from my editor and now cannot shut it off. How do I kill it?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.294,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "3235180",
+            "79098058",
+            "12845850",
+            "6958780",
+            "14790910",
+            "12972870",
+            "29177490",
+            "8007380",
+            "5883450",
+            "28403240",
+            "78824603",
+            "17851480",
+            "10608950",
+            "78982047",
+            "3956440",
+            "12670720",
+            "2822440",
+            "5952500",
+            "78828306",
+            "1464750"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.2
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "16000120",
+            "14790910",
+            "12102270",
+            "2822440",
+            "6958780",
+            "78624129",
+            "1306380",
+            "3948960",
+            "9959590",
+            "3585840",
+            "1178210",
+            "8072700",
+            "2871650",
+            "18187880",
+            "20037060",
+            "4903570",
+            "17251240",
+            "5320180",
+            "11652530",
+            "3948230"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.5
+        },
+        "candidates": {
+          "returned": 56,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "12102270",
+            "78624129",
+            "3948960"
+          ],
+          "recall": 0.0,
+          "reciprocal_rank": 0.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-005",
+      "query": "what does the double slash operator mean in a python expression",
+      "slice": "paraphrase",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.325,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79095809",
+            "10526950",
+            "9549780",
+            "1552260",
+            "14037290",
+            "19265920",
+            "9880070",
+            "11043450",
+            "16891890",
+            "79095890",
+            "6284490",
+            "79518840",
+            "1933970",
+            "17522790",
+            "5199630",
+            "79685485",
+            "6177370",
+            "2562320",
+            "78999105",
+            "32729970"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "14444520",
+            "79096452",
+            "482410",
+            "15008380",
+            "9299020",
+            "79382485",
+            "79146589",
+            "17795890",
+            "1838170",
+            "16535440",
+            "7778400",
+            "22413910",
+            "24085680",
+            "4782590",
+            "2988530",
+            "4869770",
+            "15666030",
+            "9889260",
+            "29712760",
+            "12213430"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 59,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "14444520",
+            "2988530",
+            "6177370"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-006",
+      "query": "text of unpredictable length needs to sit in the vertical middle of a box whose height also varies",
+      "slice": "paraphrase",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.338,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79500959",
+            "28455100",
+            "12003100",
+            "79440202",
+            "78706159",
+            "79332525",
+            "78761776",
+            "33129660",
+            "79701443",
+            "79290579",
+            "79379104",
+            "10843380",
+            "79279623",
+            "78936831",
+            "78814024",
+            "78970924",
+            "78950356",
+            "12209300",
+            "79205658",
+            "79070825"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "38329340",
+            "326650",
+            "5973440",
+            "78935431",
+            "20977390",
+            "79139497",
+            "24538100",
+            "79701443",
+            "8620200",
+            "79470109",
+            "79236712",
+            "2397860",
+            "79430899",
+            "19791120",
+            "79581703",
+            "25284690",
+            "11438380",
+            "79271064",
+            "7206640",
+            "78849688"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.07142857142857142
+        },
+        "candidates": {
+          "returned": 59,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 0,
+          "document_ids": [],
+          "recall": 0.0,
+          "reciprocal_rank": 0.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-007",
+      "query": "if I group rows by a table's key, do I still have to list its other columns?",
+      "slice": "paraphrase",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.34,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78996228",
+            "79634337",
+            "7015520",
+            "78647276",
+            "7670810",
+            "2225690",
+            "79283272",
+            "11641270",
+            "1465700",
+            "79417657",
+            "8009900",
+            "79518421",
+            "79721896",
+            "2872470",
+            "79291823",
+            "79578322",
+            "5093490",
+            "79455178",
+            "79440758",
+            "79047815"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79001466",
+            "78644536",
+            "800910",
+            "18680680",
+            "79669407",
+            "79220911",
+            "79668525",
+            "1152260",
+            "79249229",
+            "3383300",
+            "7392730",
+            "78946585",
+            "3299330",
+            "78761635",
+            "1277460",
+            "79526513",
+            "79409618",
+            "79676700",
+            "10210320",
+            "79200209"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 60,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "800910",
+            "2225690",
+            "79455178"
+          ],
+          "recall": 0.0,
+          "reciprocal_rank": 0.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-008",
+      "query": "drop every value that shows up more than once in a PHP list, keeping only the ones that appear a single time",
+      "slice": "paraphrase",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.325,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "7338070",
+            "5687600",
+            "79483075",
+            "3546160",
+            "490650",
+            "79568940",
+            "6707290",
+            "11147490",
+            "87200",
+            "79430224",
+            "5938530",
+            "8249340",
+            "6865690",
+            "965890",
+            "4626860",
+            "8439830",
+            "34373460",
+            "79517674",
+            "78732171",
+            "2860060"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "307650",
+            "7225070",
+            "3933760",
+            "222220",
+            "79303799",
+            "3563740",
+            "2867310",
+            "2217160",
+            "2760460",
+            "2053830",
+            "4410630",
+            "21699600",
+            "1919550",
+            "79116435",
+            "3308530",
+            "78668258",
+            "3401850",
+            "4727350",
+            "9895130",
+            "4710440"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        "candidates": {
+          "returned": 60,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 1,
+          "document_ids": [
+            "7338070"
+          ],
+          "recall": 0.0,
+          "reciprocal_rank": 0.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-009",
+      "query": "an old Java web page fails while reading a related database object after the query has finished",
+      "slice": "paraphrase",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.326,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "15555510",
+            "1191000",
+            "24449640",
+            "79445000",
+            "156230",
+            "13943950",
+            "9843120",
+            "14065610",
+            "9566410",
+            "24130650",
+            "79485862",
+            "1028900",
+            "1786870",
+            "6299240",
+            "79477857",
+            "79250522",
+            "11597990",
+            "35765760",
+            "12638810",
+            "79531842"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "2363680",
+            "4648170",
+            "24378270",
+            "584870",
+            "79170307",
+            "2481660",
+            "218350",
+            "79607831",
+            "6785340",
+            "79552437",
+            "1103460",
+            "10622500",
+            "16853630",
+            "78609858",
+            "4872830",
+            "78709882",
+            "12418600",
+            "79644271",
+            "79417761",
+            "16053280"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "candidates": {
+          "returned": 60,
+          "recall": 0.0
+        },
+        "final": {
+          "returned": 0,
+          "document_ids": [],
+          "recall": 0.0,
+          "reciprocal_rank": 0.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-010",
+      "query": "how can a node program tell whether something else is already listening on a local port",
+      "slice": "paraphrase",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.335,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "14790910",
+            "79144229",
+            "12236890",
+            "14909610",
+            "1640660",
+            "78651990",
+            "9609130",
+            "79214195",
+            "79316124",
+            "78609960",
+            "14908430",
+            "79696587",
+            "18008620",
+            "78868020",
+            "79349459",
+            "14130560",
+            "10809740",
+            "29449190",
+            "78828688",
+            "79371671"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "19129570",
+            "10260600",
+            "9609130",
+            "7083980",
+            "14390930",
+            "79330057",
+            "1014620",
+            "6535100",
+            "808560",
+            "14790910",
+            "79049073",
+            "79706645",
+            "8105290",
+            "151590",
+            "31491980",
+            "29604430",
+            "195070",
+            "590510",
+            "79472585",
+            "8633680"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 58,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "19129570",
+            "9609130",
+            "14790910"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-011",
+      "query": "Node POST fails with socket hang up ECONNRESET when the data has accented characters",
+      "slice": "identifier",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.321,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "18692580",
+            "10888610",
+            "79014276",
+            "78730761",
+            "12195480",
+            "79699393",
+            "79194061",
+            "78814529",
+            "2125230",
+            "79387601",
+            "79039703",
+            "78700014",
+            "12232500",
+            "5050270",
+            "965150",
+            "79440038",
+            "79375293",
+            "2406700",
+            "79183770",
+            "79004176"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "18692580",
+            "9646550",
+            "7806960",
+            "9204920",
+            "10809740",
+            "78730761",
+            "79186749",
+            "79319750",
+            "79119390",
+            "79654711",
+            "17372330",
+            "78817682",
+            "79054061",
+            "79403524",
+            "79093664",
+            "10984040",
+            "78628441",
+            "78818501",
+            "79397568",
+            "79666461"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 58,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "18692580",
+            "12195480",
+            "78730761"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-012",
+      "query": "ECONNRESET and 502 Bad Gateway with Nuxt 3 behind Caddy",
+      "slice": "identifier",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.304,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79039703",
+            "78961252",
+            "79725401",
+            "78641132",
+            "3913960",
+            "1110710",
+            "6101110",
+            "79160967",
+            "79005057",
+            "78806160",
+            "10685600",
+            "78899856",
+            "79534517",
+            "78901825",
+            "79014276",
+            "78915322",
+            "78653090",
+            "79629194",
+            "79726943",
+            "79244331"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79039703",
+            "79160967",
+            "15477740",
+            "78918886",
+            "6083020",
+            "21351850",
+            "78677038",
+            "26742580",
+            "79485579",
+            "11115790",
+            "79614721",
+            "26832980",
+            "33254100",
+            "79360058",
+            "79725502",
+            "79467089",
+            "22018340",
+            "78635095",
+            "79150677",
+            "19601350"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 57,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79039703",
+            "79160967",
+            "78915322"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-013",
+      "query": "SettingWithCopyWarning even though I use .loc",
+      "slice": "identifier",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.321,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79665533",
+            "78897764",
+            "79244523",
+            "79383833",
+            "78977870",
+            "79170549",
+            "79657196",
+            "79703974",
+            "79405200",
+            "894300",
+            "78783722",
+            "5494920",
+            "79480120",
+            "78799996",
+            "79346268",
+            "79019014",
+            "79358273",
+            "79066317",
+            "79543011",
+            "79586075"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79665533",
+            "154630",
+            "17705880",
+            "78853535",
+            "16737260",
+            "22697440",
+            "13507600",
+            "78968094",
+            "656420",
+            "18766930",
+            "78888948",
+            "1129970",
+            "15545330",
+            "6728900",
+            "79306708",
+            "8774830",
+            "79330764",
+            "38079200",
+            "15360640",
+            "79738323"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 58,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 1,
+          "document_ids": [
+            "79665533"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-014",
+      "query": "ModuleNotFoundError: No module named 'streamlit_extras' after pip install",
+      "slice": "identifier",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.302,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79374028",
+            "78666716",
+            "79440564",
+            "78835923",
+            "78690602",
+            "22391580",
+            "78779017",
+            "79063140",
+            "79285272",
+            "78834850",
+            "78955311",
+            "78981683",
+            "79241135",
+            "79298879",
+            "79095041",
+            "78959285",
+            "11501520",
+            "79287309",
+            "78918728",
+            "27656510"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79374028",
+            "79285272",
+            "79703702",
+            "79298879",
+            "78959285",
+            "78693717",
+            "78930082",
+            "79063140",
+            "79242239",
+            "78743993",
+            "22391580",
+            "78918728",
+            "78893600",
+            "79618938",
+            "79095041",
+            "79339345",
+            "79440564",
+            "19150900",
+            "78789813",
+            "78711565"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 49,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79374028",
+            "78743993",
+            "79298879"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-015",
+      "query": "angular Error: [$rootScope:inprog]",
+      "slice": "identifier",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.264,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "23128220",
+            "25815160",
+            "19720160",
+            "21658490",
+            "20968320",
+            "20943820",
+            "31896150",
+            "11252780",
+            "22226160",
+            "24595460",
+            "17179950",
+            "22370390",
+            "22332130",
+            "25428170",
+            "14990480",
+            "30777870",
+            "16139660",
+            "15813850",
+            "27787380",
+            "18876290"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "23128220",
+            "24595460",
+            "23931040",
+            "29277410",
+            "17201560",
+            "15708300",
+            "23130500",
+            "22332130",
+            "18358180",
+            "79414754",
+            "20956600",
+            "18733680",
+            "79203717",
+            "78981980",
+            "78989351",
+            "78790243",
+            "78618253",
+            "79010945",
+            "23568180",
+            "79322640"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 55,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "23128220",
+            "30777870",
+            "22332130"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-016",
+      "query": "pkg_resources.DistributionNotFound: distribute==0.6.36",
+      "slice": "identifier",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.289,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "19400370",
+            "7110360",
+            "12626370",
+            "15513840",
+            "30559230",
+            "13658930",
+            "25185300",
+            "19086030",
+            "22875270",
+            "79446862",
+            "6028000",
+            "22391580",
+            "79420118",
+            "18991330",
+            "78838965",
+            "79394678",
+            "4305610",
+            "18025730",
+            "26052240",
+            "28980160"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "19400370",
+            "15513840",
+            "79420118",
+            "11472810",
+            "79291434",
+            "4766210",
+            "79587078",
+            "78729446",
+            "79619358",
+            "19086030",
+            "79345778",
+            "79526101",
+            "78884021",
+            "78954692",
+            "79610453",
+            "78656474",
+            "17742600",
+            "79730533",
+            "16140230",
+            "79122092"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 55,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "19400370",
+            "15513840",
+            "7110360"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-017",
+      "query": "could not initialize proxy - no Session LazyInitializationException",
+      "slice": "identifier",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.29,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "2469700",
+            "14542140",
+            "36106620",
+            "22772980",
+            "4388950",
+            "16109170",
+            "12770450",
+            "13492410",
+            "78963151",
+            "79667554",
+            "22481540",
+            "79242282",
+            "7269680",
+            "13539050",
+            "79713027",
+            "29790820",
+            "4043230",
+            "78765411",
+            "79664672",
+            "24994440"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "2469700",
+            "4388950",
+            "13492410",
+            "4043230",
+            "36106620",
+            "5168880",
+            "11828780",
+            "78721115",
+            "4198410",
+            "6677500",
+            "78669584",
+            "79559799",
+            "8497660",
+            "12770450",
+            "78675026",
+            "19613580",
+            "13375300",
+            "30860940",
+            "15161800",
+            "8971210"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 53,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "2469700",
+            "14542140",
+            "36106620"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-018",
+      "query": "java.util.ConcurrentModificationException while looping over a list",
+      "slice": "identifier",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.305,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "17772240",
+            "1496180",
+            "17994400",
+            "3810560",
+            "78984859",
+            "11624220",
+            "79553668",
+            "13013480",
+            "78984316",
+            "1068190",
+            "8890240",
+            "689490",
+            "34639890",
+            "79347617",
+            "78823525",
+            "30823550",
+            "5612470",
+            "78715348",
+            "12348170",
+            "79677621"
+          ],
+          "recall_at_5": 0.6666666666666666,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "11624220",
+            "1496180",
+            "17772240",
+            "13013480",
+            "78984859",
+            "78823525",
+            "78875354",
+            "2861410",
+            "13429400",
+            "9749860",
+            "2255950",
+            "16070070",
+            "17994400",
+            "79211168",
+            "2343620",
+            "12359460",
+            "78826330",
+            "19003430",
+            "78751922",
+            "29155970"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 51,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "17772240",
+            "11624220",
+            "9455280"
+          ],
+          "recall": 0.6666666666666666,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-019",
+      "query": "(unicode error) 'utf-8' codec can't decode byte 0xf3 in a Django view",
+      "slice": "identifier",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.297,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78950751",
+            "78960708",
+            "78876898",
+            "106630",
+            "11884190",
+            "78791781",
+            "79055571",
+            "21578210",
+            "21129020",
+            "2838100",
+            "2688020",
+            "1644640",
+            "79052095",
+            "934160",
+            "3333550",
+            "79484575",
+            "15052830",
+            "7183830",
+            "78992237",
+            "5286860"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78950751",
+            "78960708",
+            "79055571",
+            "21129020",
+            "4398540",
+            "78992237",
+            "21578210",
+            "79104661",
+            "79052095",
+            "934160",
+            "5445250",
+            "15545720",
+            "19833440",
+            "2838100",
+            "3425320",
+            "78829243",
+            "79375917",
+            "1193200",
+            "79494940",
+            "79131936"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 49,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "78950751",
+            "78960708",
+            "79055571"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-020",
+      "query": "EADDRINUSE check in nodejs",
+      "slice": "identifier",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.304,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "19129570",
+            "79135299",
+            "78619349",
+            "79204945",
+            "20711240",
+            "2925940",
+            "14548220",
+            "6411570",
+            "78777751",
+            "6730460",
+            "78904987",
+            "79340105",
+            "25803420",
+            "79026277",
+            "78954612",
+            "11948290",
+            "9935920",
+            "79031117",
+            "15630770",
+            "79558257"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "19129570",
+            "10809740",
+            "6889470",
+            "14577960",
+            "78813861",
+            "16660670",
+            "79438742",
+            "14390930",
+            "25090140",
+            "79467662",
+            "6521270",
+            "16293520",
+            "10215130",
+            "27983830",
+            "19936850",
+            "2925940",
+            "78749395",
+            "8905680",
+            "11652530",
+            "78634479"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 58,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "19129570",
+            "8905680",
+            "79135299"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-021",
+      "query": "what replaces dispatch_async in Swift 3",
+      "slice": "version",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.314,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "37801370",
+            "79094423",
+            "78921728",
+            "78809375",
+            "79363463",
+            "78703668",
+            "79046538",
+            "79677716",
+            "79523527",
+            "79029520",
+            "79543780",
+            "6983400",
+            "78700731",
+            "79183223",
+            "78941076",
+            "79488442",
+            "79412406",
+            "79004410",
+            "79723560",
+            "79027074"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "37801370",
+            "11530050",
+            "79612417",
+            "6782950",
+            "78919900",
+            "78915390",
+            "79147229",
+            "6829830",
+            "38812240",
+            "78875515",
+            "6531950",
+            "19822700",
+            "24482670",
+            "79132580",
+            "5038590",
+            "79403284",
+            "79068035",
+            "33713190",
+            "78770505",
+            "79558735"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 58,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "37801370",
+            "79677716",
+            "79363463"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-022",
+      "query": "why does -103/100 give -2 in Python 2",
+      "slice": "version",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.33,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "15511400",
+            "79616825",
+            "78712904",
+            "79066862",
+            "78957022",
+            "79558494",
+            "9023660",
+            "79520314",
+            "78875846",
+            "79443512",
+            "78763062",
+            "78770140",
+            "79680143",
+            "79208772",
+            "6333450",
+            "79651216",
+            "78975435",
+            "13817940",
+            "79639750",
+            "10677350"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "15511400",
+            "11476190",
+            "79443512",
+            "78755217",
+            "5429860",
+            "9071910",
+            "78989038",
+            "14120340",
+            "14414430",
+            "117250",
+            "79471693",
+            "37880740",
+            "14444520",
+            "79680007",
+            "17620380",
+            "3854310",
+            "8444980",
+            "79690269",
+            "78841908",
+            "79537769"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 58,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "15511400",
+            "79443512",
+            "5429860"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-023",
+      "query": "Angular 20 says NgSwitchCase and ngIf are deprecated",
+      "slice": "version",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.328,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79645238",
+            "78852020",
+            "78879242",
+            "78676688",
+            "78784377",
+            "78769750",
+            "30724410",
+            "27136930",
+            "79465976",
+            "14049480",
+            "16627860",
+            "78982042",
+            "38880150",
+            "18598810",
+            "78611691",
+            "79645153",
+            "79534166",
+            "78665302",
+            "79035725",
+            "78809760"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78982042",
+            "79645238",
+            "79645153",
+            "14492830",
+            "78879242",
+            "79305913",
+            "79093874",
+            "18073230",
+            "19476880",
+            "79504727",
+            "79457280",
+            "20325480",
+            "79259225",
+            "78853263",
+            "17492980",
+            "22669400",
+            "78835031",
+            "79230121",
+            "30846190",
+            "27318420"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.5
+        },
+        "candidates": {
+          "returned": 56,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79645238",
+            "78982042",
+            "78709533"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-024",
+      "query": "which docx4j version works with JDK 11 and 17",
+      "slice": "version",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.319,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78892683",
+            "78949914",
+            "79374324",
+            "79584672",
+            "79067767",
+            "79064340",
+            "79134993",
+            "79189959",
+            "4574090",
+            "79433978",
+            "78760312",
+            "12173420",
+            "78920793",
+            "78754588",
+            "78719328",
+            "78975817",
+            "79269168",
+            "79046266",
+            "78663424",
+            "79738546"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78892683",
+            "78719328",
+            "5195740",
+            "78811282",
+            "79173489",
+            "8983310",
+            "2522430",
+            "18392170",
+            "78791465",
+            "79001337",
+            "4369660",
+            "20480090",
+            "22392110",
+            "79572609",
+            "4636700",
+            "6950960",
+            "21384820",
+            "79556133",
+            "79400789",
+            "79187901"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 56,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "78892683",
+            "79572609",
+            "78719328"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-025",
+      "query": "reading the email claim stopped working after moving from .NET 7 to .NET 8",
+      "slice": "version",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.34,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78947642",
+            "79383942",
+            "79098028",
+            "78920611",
+            "78758739",
+            "78981694",
+            "79550546",
+            "79050342",
+            "78980720",
+            "78955474",
+            "79394149",
+            "78897113",
+            "79377494",
+            "79498545",
+            "78766558",
+            "79566845",
+            "78710497",
+            "78879797",
+            "79630078",
+            "79380543"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78947642",
+            "79190437",
+            "79267503",
+            "7263610",
+            "79164448",
+            "79098028",
+            "78838625",
+            "79455870",
+            "21154400",
+            "78683716",
+            "256370",
+            "79291480",
+            "30976980",
+            "79276731",
+            "79388378",
+            "78743406",
+            "7027750",
+            "79704762",
+            "78988033",
+            "78658268"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 58,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 2,
+          "document_ids": [
+            "78947642",
+            "79098028"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-026",
+      "query": "installing numpy 1.16 fails with No module named distutils.msvccompiler",
+      "slice": "version",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.301,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79063140",
+            "18732250",
+            "78834850",
+            "34135280",
+            "19825250",
+            "79440564",
+            "29883690",
+            "79121185",
+            "78981683",
+            "79136069",
+            "79625954",
+            "18596410",
+            "18026980",
+            "22875270",
+            "79213363",
+            "22404060",
+            "8754520",
+            "5068760",
+            "79388211",
+            "5308760"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79063140",
+            "79018546",
+            "78981683",
+            "18732250",
+            "24892810",
+            "79543676",
+            "78634235",
+            "78969815",
+            "78783618",
+            "34135280",
+            "79661744",
+            "78640755",
+            "79121185",
+            "79309353",
+            "79126228",
+            "79565969",
+            "7913140",
+            "10429570",
+            "78981193",
+            "79317464"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 51,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79063140",
+            "18732250",
+            "79388211"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-027",
+      "query": "make ruff reject match statements when the target is Python 3.9",
+      "slice": "version",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.317,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79358829",
+            "79484274",
+            "78888948",
+            "79209239",
+            "78873119",
+            "79541975",
+            "79099894",
+            "79021727",
+            "79506581",
+            "79555604",
+            "79195300",
+            "79714981",
+            "79390708",
+            "79443235",
+            "79020783",
+            "78684613",
+            "78948777",
+            "79382814",
+            "79016874",
+            "79007574"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79358829",
+            "79541975",
+            "79020783",
+            "78818226",
+            "78687342",
+            "79555604",
+            "79687232",
+            "79454104",
+            "79558410",
+            "2320210",
+            "13229930",
+            "79330764",
+            "79506581",
+            "79563431",
+            "8454500",
+            "79677970",
+            "79060597",
+            "6650510",
+            "79190941",
+            "79036815"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 52,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 1,
+          "document_ids": [
+            "79358829"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0
+        }
+      }
+    },
+    {
+      "query_id": "dev-028",
+      "query": "how do I set up a comptime allocator in the Mojo language",
+      "slice": "absent",
+      "answerable": false,
+      "verified": false,
+      "seconds": 0.327,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79421020",
+            "79314395",
+            "78650566",
+            "79420855",
+            "79186023",
+            "78893522",
+            "79284412",
+            "79033088",
+            "79200908",
+            "79305003",
+            "78832306",
+            "79673520",
+            "79337517",
+            "79286811",
+            "79298713",
+            "78709679",
+            "1427740",
+            "78808121",
+            "18313580",
+            "79734179"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "1403150",
+            "22482310",
+            "22644800",
+            "6476070",
+            "455960",
+            "78873653",
+            "79589576",
+            "2073210",
+            "961480",
+            "24843430",
+            "6956940",
+            "2782010",
+            "79203909",
+            "38045700",
+            "33027060",
+            "11694910",
+            "6605280",
+            "59850",
+            "553540",
+            "1662180"
+          ]
+        },
+        "candidates": {
+          "returned": 60
+        },
+        "final": {
+          "returned": 2,
+          "document_ids": [
+            "78650566",
+            "78893522"
+          ]
+        }
+      }
+    },
+    {
+      "query_id": "dev-029",
+      "query": "what hydration percentage should a sourdough starter have",
+      "slice": "absent",
+      "answerable": false,
+      "verified": false,
+      "seconds": 0.328,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79635745",
+            "79330742",
+            "79463676",
+            "78825007",
+            "79719279",
+            "79502359",
+            "78986235",
+            "79077759",
+            "78615743",
+            "79309581",
+            "79741264",
+            "79691987",
+            "4880110",
+            "79047361",
+            "79411651",
+            "79525960",
+            "79244952",
+            "78804038",
+            "79294098",
+            "79453268"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78826280",
+            "79587284",
+            "15509270",
+            "779690",
+            "1616090",
+            "79634384",
+            "79123266",
+            "2090820",
+            "4406970",
+            "79484170",
+            "78818308",
+            "9604460",
+            "6373970",
+            "4285040",
+            "3666750",
+            "78784439",
+            "2499070",
+            "79489238",
+            "558680",
+            "12529470"
+          ]
+        },
+        "candidates": {
+          "returned": 60
+        },
+        "final": {
+          "returned": 0,
+          "document_ids": []
+        }
+      }
+    },
+    {
+      "query_id": "dev-030",
+      "query": "how long does a passport renewal take",
+      "slice": "absent",
+      "answerable": false,
+      "verified": false,
+      "seconds": 0.304,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "21414610",
+            "79444048",
+            "78774457",
+            "18168390",
+            "13933980",
+            "16817800",
+            "14572600",
+            "21439030",
+            "79519801",
+            "14584680",
+            "78741671",
+            "78818012",
+            "79301266",
+            "18260230",
+            "6822840",
+            "79697054",
+            "78645698",
+            "1838520",
+            "13008860",
+            "79201800"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "19598720",
+            "32398120",
+            "78763239",
+            "79246963",
+            "17957650",
+            "14584680",
+            "21942290",
+            "79506430",
+            "10651070",
+            "78986853",
+            "20277020",
+            "78953885",
+            "17991050",
+            "79051431",
+            "26902600",
+            "14572600",
+            "79101825",
+            "16053710",
+            "16817800",
+            "79555864"
+          ]
+        },
+        "candidates": {
+          "returned": 56
+        },
+        "final": {
+          "returned": 0,
+          "document_ids": []
+        }
+      }
+    },
+    {
+      "query_id": "dev-031",
+      "query": "how do I program a quantum annealer from Rust",
+      "slice": "absent",
+      "answerable": false,
+      "verified": false,
+      "seconds": 0.327,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "79060676",
+            "78877560",
+            "79467602",
+            "2387980",
+            "79484655",
+            "78657935",
+            "79039943",
+            "79248985",
+            "17616960",
+            "10110660",
+            "7105660",
+            "79174717",
+            "79510743",
+            "429370",
+            "79313439",
+            "79415181",
+            "78643937",
+            "26162590",
+            "79518640",
+            "79640934"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "78939079",
+            "78792081",
+            "78709286",
+            "79638924",
+            "78666491",
+            "30129270",
+            "79039312",
+            "79407718",
+            "79441897",
+            "79310782",
+            "79415181",
+            "37009480",
+            "79486773",
+            "78668766",
+            "79361543",
+            "78840880",
+            "79262524",
+            "79034510",
+            "9271970",
+            "79108202"
+          ]
+        },
+        "candidates": {
+          "returned": 58
+        },
+        "final": {
+          "returned": 0,
+          "document_ids": []
+        }
+      }
+    },
+    {
+      "query_id": "dev-032",
+      "query": "how do I use a tracking allocator in the Odin language",
+      "slice": "absent",
+      "answerable": false,
+      "verified": false,
+      "seconds": 0.327,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "13784870",
+            "79673520",
+            "78701879",
+            "79526080",
+            "8886220",
+            "78854569",
+            "9650490",
+            "2772190",
+            "79346704",
+            "78684001",
+            "79274201",
+            "24803430",
+            "79477130",
+            "79661984",
+            "78885460",
+            "78879462",
+            "11016220",
+            "39414610",
+            "78891174",
+            "79314395"
+          ]
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "79483166",
+            "79397063",
+            "79018974",
+            "79097042",
+            "6389600",
+            "79733079",
+            "22482310",
+            "24994440",
+            "79686264",
+            "79254074",
+            "79555845",
+            "78955474",
+            "15392600",
+            "79099650",
+            "79143601",
+            "78902660",
+            "79583696",
+            "79474996",
+            "1826380",
+            "7307100"
+          ]
+        },
+        "candidates": {
+          "returned": 60
+        },
+        "final": {
+          "returned": 0,
+          "document_ids": []
+        }
+      }
+    },
+    {
+      "query_id": "dev-033",
+      "query": "give me a reversed copy of a Python list without changing the original",
+      "slice": "wrong_context",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.317,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "3705670",
+            "79210764",
+            "79677281",
+            "219420",
+            "79484335",
+            "5244810",
+            "78673476",
+            "1432760",
+            "79707890",
+            "78676685",
+            "5430020",
+            "3881450",
+            "4788470",
+            "79056740",
+            "15855820",
+            "6890170",
+            "16422700",
+            "79429046",
+            "78743822",
+            "79634827"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "3705670",
+            "9053260",
+            "4685320",
+            "9481870",
+            "2177590",
+            "2493920",
+            "78802794",
+            "18686860",
+            "79401041",
+            "6205090",
+            "79477947",
+            "4528740",
+            "6098250",
+            "78994608",
+            "79037116",
+            "3627270",
+            "10784390",
+            "78934295",
+            "79707890",
+            "5244810"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 56,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "3705670",
+            "1116720",
+            "18686860"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "included_misleading": false
+        }
+      }
+    },
+    {
+      "query_id": "dev-034",
+      "query": "unstage a file I added by mistake before committing",
+      "slice": "wrong_context",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.301,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "5250650",
+            "23344540",
+            "5202120",
+            "9020920",
+            "8775850",
+            "22386030",
+            "348170",
+            "25351450",
+            "79477460",
+            "78892735",
+            "10220140",
+            "11956710",
+            "16113240",
+            "29485350",
+            "1170660",
+            "13442130",
+            "10310700",
+            "79380402",
+            "6682740",
+            "79632818"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "5202120",
+            "6682740",
+            "348170",
+            "79192619",
+            "5959010",
+            "22386030",
+            "14078820",
+            "24394630",
+            "3177820",
+            "2327050",
+            "6958040",
+            "79680357",
+            "21134960",
+            "9020920",
+            "11482180",
+            "6347690",
+            "1981830",
+            "10153760",
+            "862950",
+            "79156425"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.14285714285714285
+        },
+        "candidates": {
+          "returned": 54,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "348170",
+            "14078820",
+            "6682740"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 0.5,
+          "included_misleading": false
+        }
+      }
+    },
+    {
+      "query_id": "dev-035",
+      "query": "remove duplicate objects from a Java list and keep their order",
+      "slice": "wrong_context",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.309,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78777207",
+            "79517697",
+            "15799830",
+            "79202947",
+            "79282351",
+            "15371530",
+            "13700200",
+            "79538343",
+            "79561184",
+            "17012330",
+            "795160",
+            "11080620",
+            "16970210",
+            "5840810",
+            "8220360",
+            "9119840",
+            "79518421",
+            "79307242",
+            "79045877",
+            "5414920"
+          ],
+          "recall_at_5": 0.0,
+          "recall_at_20": 0.0,
+          "reciprocal_rank": 0.0
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "2849450",
+            "7927790",
+            "1642210",
+            "1879700",
+            "27453490",
+            "79517697",
+            "1335590",
+            "30290500",
+            "1797550",
+            "15866780",
+            "3760120",
+            "11624220",
+            "4838400",
+            "79603303",
+            "8185090",
+            "16070070",
+            "16751540",
+            "79202947",
+            "78751922",
+            "715650"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 58,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "27453490",
+            "2849450",
+            "1642210"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 0.5,
+          "included_misleading": false
+        }
+      }
+    },
+    {
+      "query_id": "dev-036",
+      "query": "center a block of content both horizontally and vertically with CSS",
+      "slice": "wrong_context",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.29,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "19791120",
+            "79605087",
+            "4374650",
+            "78836035",
+            "10008670",
+            "20562860",
+            "8757170",
+            "4416130",
+            "78785798",
+            "7206640",
+            "10843380",
+            "14583550",
+            "78868385",
+            "8620200",
+            "79392507",
+            "78693249",
+            "15443230",
+            "388180",
+            "79236147",
+            "8986260"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "4374650",
+            "46350",
+            "11856150",
+            "16239030",
+            "7926540",
+            "6818770",
+            "19791120",
+            "20562860",
+            "2865380",
+            "7206640",
+            "11438380",
+            "388180",
+            "14583550",
+            "15443230",
+            "78836035",
+            "79605087",
+            "3300660",
+            "3902910",
+            "4666330",
+            "299870"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 1.0
+        },
+        "candidates": {
+          "returned": 48,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "4374650",
+            "19791120",
+            "7206640"
+          ],
+          "recall": 1.0,
+          "reciprocal_rank": 1.0,
+          "included_misleading": false
+        }
+      }
+    },
+    {
+      "query_id": "dev-037",
+      "query": "run cleanup code when my node server receives Ctrl-C",
+      "slice": "wrong_context",
+      "answerable": true,
+      "verified": false,
+      "seconds": 0.324,
+      "stages": {
+        "bm25": {
+          "returned": 20,
+          "document_ids": [
+            "78828688",
+            "19936850",
+            "6958780",
+            "9277630",
+            "79148835",
+            "79150432",
+            "1453520",
+            "79582846",
+            "78708440",
+            "675980",
+            "79192568",
+            "78795790",
+            "79517404",
+            "79551787",
+            "10760620",
+            "18114560",
+            "25199900",
+            "79693753",
+            "78769719",
+            "9264210"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.3333333333333333
+        },
+        "dense": {
+          "returned": 40,
+          "document_ids": [
+            "9705780",
+            "79150432",
+            "79008964",
+            "6958780",
+            "5857300",
+            "3585840",
+            "10922450",
+            "17766550",
+            "11652530",
+            "23795650",
+            "20643470",
+            "79358273",
+            "11991740",
+            "18114560",
+            "5558750",
+            "79737518",
+            "2347770",
+            "766890",
+            "17140",
+            "8585350"
+          ],
+          "recall_at_5": 1.0,
+          "recall_at_20": 1.0,
+          "reciprocal_rank": 0.25
+        },
+        "candidates": {
+          "returned": 57,
+          "recall": 1.0
+        },
+        "final": {
+          "returned": 3,
+          "document_ids": [
+            "79150432",
+            "9277630",
+            "19936850"
+          ],
+          "recall": 0.0,
+          "reciprocal_rank": 0.0,
+          "included_misleading": false
+        }
+      }
+    }
+  ]
+}
