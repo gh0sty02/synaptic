@@ -1719,3 +1719,87 @@ The backend kept only the title and score of each retrieved post, so it had no l
 
 - The stream now has one extra field, so any other client of `/v1/chat/completions` can ignore or use it.
 - Source quality equals retrieval quality, which is the next topic.
+
+## D-044: Use a hosted reranker, Cohere Rerank 5 Fast, with the local model as fallback
+
+- Date: 2026-12-25.
+- Status: Chosen on benchmark evidence. Not implemented. This step changes no application code.
+- Phase: Phase 1.2 - Retrieval Quality
+- Scope: planned for `backend/retrieval/reranker.py`, `backend/settings.py`, `backend/evals/retrieval_runner.py` and their tests. This record adds `evals/queries.fresh.jsonl`.
+- Supersedes: the choice of GTE ModernBERT as the only reranker in D-037. It stays as the fallback.
+- Comprehension gate: pending, to be passed before any code is edited.
+- Rationale confidence: Observed on the benchmark. Not checked end to end.
+
+### Context
+
+The local reranker takes about 35 seconds per question on the development laptop without a graphics card.
+On the development questions it returned nothing for 8 of 15 unanswerable questions, and on the kept-aside questions for 5 of 10.
+A weak match then reaches the answer step, as with the question about `len([])`.
+OpenRouter hosts rerank models behind one endpoint, `/api/v1/rerank`, and the existing key works with it.
+
+### Comparison on the 87 development questions
+
+Each question used the merged pool of about 115 posts, each cut to 4,000 characters.
+3 of the 72 answerable questions have no right post in the pool, so 69 is the best any reranker can reach.
+The cutoff is the best one found on the same questions, so these figures are optimistic.
+
+| Setup | Right post in final three, of 72 | Unanswerable with nothing returned, of 15 | Cutoff | Seconds per question | Cost per question |
+|---|---|---|---|---|---|
+| GTE ModernBERT 1024, local | 66 | 8 | 0.82 | about 35 on CPU | 0 |
+| Cohere Rerank 5 Fast | 66 | 15 | 0.32 | 1.2 | $0.0015 |
+| Cohere Rerank 5 Pro | 68 | 14 | 0.42 | 1.5 | $0.0035 |
+| MongoDB Rerank 2.5 | 69 | 14 | 0.61 | 2.1 | $0.0037 |
+| NVIDIA Nemotron 3.5 Rerank 8B | 69 | 15 | 0.056 | 3.5 | $0.0039 |
+
+- The Nemotron scores sit close to zero, and at cutoff 0.1 it already drops to 41 of 72, so its cutoff is fragile.
+- The free Nemotron version was degraded, then timed out after 60 seconds.
+- Qwen3 Reranker 8B was not run, to save cost.
+- Sending fewer or shorter posts to Cohere Rerank 5 Fast lost right posts: the top 20 cut to 1,500 characters found 61, the top 30 cut to 2,000 found 60, the top 60 at full length found 61, and all posts cut to 2,000 found 65 (best cutoff for each).
+- The full pool at full length is the only version that kept quality.
+
+### Check on 100 fresh questions
+
+- `evals/queries.fresh.jsonl` has 60 answerable questions and 40 unanswerable ones, 20 clear misses and 20 near misses.
+- A separate agent wrote them without seeing any reranker result, and none of their posts appear in the development or kept-aside labels.
+- Each unanswerable question was searched by title and by BM25 and discarded when a stored post answered it.
+- Labels are checked by the assistant, not by a person. BM25 is noisy, so a stored post with an unrelated title may also answer a question.
+- The run used Cohere Rerank 5 Fast at the cutoff chosen on the development questions, once, for $0.149.
+
+| Cutoff | Right post in final three, of 60 | Unanswerable with nothing returned, of 40 |
+|---|---|---|
+| 0 | 60 | 0 |
+| 0.32 | 60 | 22 |
+| 0.4 | 60 | 27 |
+| 0.5 | 59 | 36 |
+
+All 187 questions together, Cohere Rerank 5 Fast:
+
+| Cutoff | Right post in final three, of 132 | Unanswerable with nothing returned, of 55 |
+|---|---|---|
+| 0.3 | 126 | 35 |
+| 0.4 | 125 | 42 |
+| 0.5 | 123 | 51 |
+| 0.6 | 121 | 54 |
+
+### Decision
+
+- Use Cohere Rerank 5 Fast through OpenRouter, with every post cut to 4,000 characters and the full merged pool sent.
+- Use a cutoff of about 0.5. The 0.32 chosen on the development questions kept every right post but returned nothing for only 22 of 40 unanswerable fresh questions.
+- Keep GTE ModernBERT as the fallback when the hosted call fails. It keeps its own cutoff of 0.82, because each model scores on its own scale.
+- The cutoff is set per reranker.
+
+### Accepted Tradeoffs
+
+- The question and the text of about 115 posts leave the machine on every request.
+- The cost is about $1.50 per 1,000 questions.
+- An outage, a timeout or a rate limit is possible, so the fallback is part of the design.
+- Cohere Rerank 5 Pro finds 2 more of 72 right posts on the development questions for 2.3 times the price. That gap is inside the noise of 72 questions.
+- The cutoff of 0.5 was chosen after the fresh results were seen, so no untouched questions remain. The kept-aside questions were used once for D-037.
+- At 0.5, 4 of 55 unanswerable questions still return a post, and 9 of 132 answerable questions lose their right post.
+- The comparison used throwaway scripts outside the repository, so only the figures above are kept. The benchmark runner has to learn the hosted reranker before the choice can be repeated.
+
+### Consequences
+
+- The next step is the design and the quiz, then the code.
+- A small end-to-end check with a few unanswerable questions follows the code, before the choice is called final.
+- `cross-encoder/ms-marco-MiniLM-L-6-v2` is still to be deleted from the local model cache once the application no longer uses it.

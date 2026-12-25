@@ -19,6 +19,15 @@ Historical phase prose does not override present code.
 
 ## Active Change
 
+### Remote reranker (D-044)
+
+Status: chosen, not implemented. No application code has changed.
+
+- Planned: `backend/retrieval/reranker.py` sends the query and the merged pool to Cohere Rerank 5 Fast through OpenRouter, with each post cut to 4,000 characters.
+- Planned: posts scoring below about 0.5 are dropped, and the top three are kept.
+- Planned: if the hosted call fails, the local GTE ModernBERT model reranks instead, with its own cutoff of 0.82.
+- The retrieval stages before the reranker do not change.
+
 ### Phase 4: output checks, blocked routing and saving (D-038 to D-042)
 
 Status: implemented on `feat/phase4-guardrail-routing`, 81 backend tests pass. The chat window change is checked by type and lint only and has not run against a live backend.
