@@ -9,13 +9,12 @@ from typing import Literal
 
 import asyncpg
 import redis.asyncio as aioredis
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from langchain_huggingface import HuggingFaceEmbeddings
 from langfuse import get_client
 from langfuse.langchain import CallbackHandler
-from langgraph.checkpoint.redis.aio import AsyncRedisSaver
 from openai import APIConnectionError
 from pydantic import BaseModel
 
@@ -24,7 +23,7 @@ import agents.nodes.orchestrator as orch_module
 import agents.nodes.rag_agent as rag_agent_module
 from agents.graph import REDIS_URL, graph_builder
 from agents.state import SynapticState
-from auth import build_token_verifier, optional_user_id
+from auth import build_token_verifier, optional_user_id, require_internal_key
 from chain.sources import build_sources
 from constants import SYSTEM_PROMPT
 from guardrails.classifier import (
@@ -42,6 +41,7 @@ from ingestion.stackoverflow_data_builder import (
 )
 from ingestion.stackoverflow_loader import CONN_STR, EMBEDDING_MODEL, IngestionPipeline
 from llm import utility_llm
+from memory.checkpointer import open_checkpointer
 from memory.long_term import LongTermMemory
 from memory.manager import MemoryManager
 from memory.short_term import ShortTermMemory
@@ -138,6 +138,7 @@ def is_upstream_connection_error(exc: Exception) -> bool:
 async def lifespan(application: FastAPI):
     global app_graph, memory_manager
     app.state.token_verifier = build_token_verifier(get_settings().auth)
+    app.state.internal_api_key = get_settings().internal_api_key
 
     redis_client = aioredis.from_url(REDIS_URL)
     db_url = CONN_STR
@@ -161,7 +162,7 @@ async def lifespan(application: FastAPI):
     orch_module.memory_manager = manager
     mem_module.memory_manager = manager
 
-    async with AsyncRedisSaver.from_conn_string(REDIS_URL) as checkpointer:
+    async with open_checkpointer(REDIS_URL) as checkpointer:
         await checkpointer.asetup()
         app_graph = graph_builder.compile(checkpointer=checkpointer)
         yield
@@ -172,7 +173,11 @@ async def lifespan(application: FastAPI):
 
 
 app = FastAPI(title="Synaptic", lifespan=lifespan)
-app.state.token_verifier = None  # set at startup; until then every token is refused
+# Both are set at startup. Until then every token and every chat or session request is refused.
+app.state.token_verifier = None
+app.state.internal_api_key = None
+# Checked before the token, so callers without the key cannot make us fetch Clerk's keys.
+FRONTEND_ONLY = [Depends(require_internal_key)]
 
 
 class ChatMessage(BaseModel):
@@ -222,20 +227,46 @@ async def require_session_access(
         raise HTTPException(status_code=403, detail="This chat belongs to another account")
 
 
-@app.delete("/sessions/{session_id}", status_code=204)
+@app.exception_handler(HTTPException)
+async def openai_style_error(request: Request, error: HTTPException) -> JSONResponse:
+    """Add the OpenAI error shape, the only one the client in Next.js keeps."""
+    return JSONResponse(
+        {"detail": error.detail, "error": {"message": error.detail}},
+        status_code=error.status_code,
+        headers=error.headers,
+    )
+
+
+def client_address(request: Request) -> str:
+    """The browser's address as the Next.js server saw it. Believed only behind the shared key."""
+    forwarded = request.headers.get("x-client-ip")
+    if forwarded:
+        return forwarded
+    return request.client.host if request.client else "unknown"
+
+
+async def require_guest_question_left(manager: MemoryManager, address: str) -> None:
+    if not await manager.count_guest_question(address):
+        raise HTTPException(
+            status_code=429,
+            detail="You've used your free questions. Sign in to keep chatting.",
+        )
+
+
+@app.delete("/sessions/{session_id}", status_code=204, dependencies=FRONTEND_ONLY)
 async def delete_session(session_id: str, user_id: str | None = Depends(optional_user_id)):
     await require_session_access(mem_module.memory_manager, session_id, user_id)
     await mem_module.memory_manager.archive_session(session_id, user_id)
 
 
-@app.post("/sessions/{session_id}/claim", status_code=204)
+@app.post("/sessions/{session_id}/claim", status_code=204, dependencies=FRONTEND_ONLY)
 async def claim_session(session_id: str, user_id: str | None = Depends(optional_user_id)):
     if user_id is None:
         raise HTTPException(status_code=401, detail="Sign in to keep this chat")
     await require_session_access(mem_module.memory_manager, session_id, user_id)
 
 
-@app.get("/sessions/{session_id}")
+@app.get("/sessions/{session_id}", dependencies=FRONTEND_ONLY)
 async def get_session(session_id: str, user_id: str | None = Depends(optional_user_id)):
     await require_session_access(mem_module.memory_manager, session_id, user_id)
     turns = await mem_module.memory_manager.stm.load(session_id)
@@ -268,13 +299,17 @@ async def ingest(request: IngestRequest):
     return {"status": "ok", "rows_ingested": count}
 
 
-@app.post("/v1/chat/completions")
+@app.post("/v1/chat/completions", dependencies=FRONTEND_ONLY)
 async def chat_completions(
-    request: ChatCompletionRequest, user_id: str | None = Depends(optional_user_id)
+    request: ChatCompletionRequest,
+    http_request: Request,
+    user_id: str | None = Depends(optional_user_id),
 ):
     query = extract_query_from_messages(request.messages)
     session_id = request.session_id or str(uuid.uuid4())
     await require_session_access(memory_manager, session_id, user_id)
+    if user_id is None:
+        await require_guest_question_left(memory_manager, client_address(http_request))
     langfuse_trace_id = make_langfuse_trace_id(session_id)
     completion_id = f"chatcmpl-{uuid.uuid4().hex}"
     created_at = int(time.time())

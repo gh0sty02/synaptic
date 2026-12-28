@@ -1,5 +1,6 @@
 """Who is calling: a signed-in user, identified only by a Clerk session token, or a guest."""
 
+import hmac
 from collections.abc import Callable
 from typing import Any
 
@@ -79,3 +80,14 @@ def optional_user_id(
         return verifier.user_id(authorization.removeprefix(BEARER_PREFIX))
     except InvalidTokenError as error:
         raise _unauthorized() from error
+
+
+def require_internal_key(
+    request: Request, x_internal_key: str | None = Header(default=None)
+) -> None:
+    """Let in only the Next.js server, so the client address it sends can be believed."""
+    expected: str | None = request.app.state.internal_api_key
+    if expected is None or x_internal_key is None:
+        raise HTTPException(status_code=401, detail="Not allowed")
+    if not hmac.compare_digest(x_internal_key.encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="Not allowed")

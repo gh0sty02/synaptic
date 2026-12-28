@@ -1959,4 +1959,6 @@ Store the owner in the unused `session:{id}:meta` hash, and check it on every se
 
 - `memory_summaries` has no rows, so the migration deletes nothing.
 - Redis holds no `session:*` keys, and LangGraph checkpoints for 79 threads with no owner.
-- The checkpoints have no expiry, so they stay until deleted. New chats will keep adding to them. Giving them an expiry is still open.
+- The checkpoints had no expiry. They now expire 24 hours after the session was last read or written, like the turns (decided 2026-12-28).
+- Refusals also carry the OpenAI error shape, `{"error": {"message": ...}}`, because the client in the chat route drops FastAPI's `detail`.
+- A guest question is counted when it is accepted, so a question whose answer then fails still counts.

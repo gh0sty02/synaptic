@@ -13,6 +13,7 @@ ENCODING = tiktoken.get_encoding("cl100k_base")
 class ShortTermMemory:
     MAX_TURNS = 30       # pairs → up to 60 list entries; TOKEN_BUDGET is the real ceiling
     TTL_SECONDS = 86400  # 24-hour inactivity window (ARCHITECTURE.md §5.3)
+    GUEST_QUESTION_LIMIT = 2  # per client address, per TTL_SECONDS
     # Soft limit; oldest pairs dropped first if exceeded. Must satisfy the
     # smallest per-agent short_term_memory cap in AGENT_BUDGET, since this
     # memory is loaded once before the graph routes to a specific agent.
@@ -61,6 +62,15 @@ class ShortTermMemory:
         if user_id is not None:
             await self._r.expire(meta_key, self.TTL_SECONDS)
         return True
+
+    async def count_guest_question(self, address: str) -> bool:
+        """Count one guest question. False once the address has used them all."""
+        key = f"guest:{address}:questions"
+        async with self._r.pipeline() as pipe:
+            pipe.incr(key)
+            pipe.expire(key, self.TTL_SECONDS, nx=True)  # the window starts at the first one
+            count, _ = await pipe.execute()
+        return count <= self.GUEST_QUESTION_LIMIT
 
     async def load(self, session_id: str) -> list[dict[str, Any]]:
         """Return last MAX_TURNS pairs. Drops oldest pairs if over TOKEN_BUDGET."""

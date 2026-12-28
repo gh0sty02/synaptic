@@ -76,6 +76,10 @@ async def anyone(session_id, user_id):
     return True
 
 
+async def anyone_may_ask(address):
+    return True
+
+
 @pytest.fixture
 def saved_turns() -> list[tuple[str, str]]:
     return []
@@ -90,7 +94,7 @@ def run_stream(monkeypatch: pytest.MonkeyPatch, saved_turns: list[tuple[str, str
         saved_turns.append((human_msg, ai_msg))
 
     monkeypatch.setattr(
-        main, "memory_manager", SimpleNamespace(load=load, append_turn=append_turn, may_use_session=anyone)
+        main, "memory_manager", SimpleNamespace(load=load, append_turn=append_turn, may_use_session=anyone, count_guest_question=anyone_may_ask)
     )
     monkeypatch.setattr(main, "OUTPUT_CHECK_WINDOW_CHARS", 1000)
 
@@ -240,7 +244,7 @@ def test_a_cancelled_stream_saves_nothing(monkeypatch, saved_turns):
 
     answer = make_answer(800)
     monkeypatch.setattr(
-        main, "memory_manager", SimpleNamespace(load=load, append_turn=append_turn, may_use_session=anyone)
+        main, "memory_manager", SimpleNamespace(load=load, append_turn=append_turn, may_use_session=anyone, count_guest_question=anyone_may_ask)
     )
     monkeypatch.setattr(
         main, "app_graph", FakeGraph([*answer_events(answer), graph_finished_event(answer)])
@@ -250,8 +254,10 @@ def test_a_cancelled_stream_saves_nothing(monkeypatch, saved_turns):
         model="test", messages=[main.ChatMessage(role="user", content="How do I kill a pid?")]
     )
 
+    http_request = SimpleNamespace(headers={}, client=None)
+
     async def read_two_chunks_then_disconnect():
-        response = await main.chat_completions(request, user_id=None)
+        response = await main.chat_completions(request, http_request, user_id=None)
         stream = response.body_iterator
         await stream.__anext__()
         await stream.__anext__()

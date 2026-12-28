@@ -24,6 +24,9 @@ class MemoryManager:
     async def may_use_session(self, session_id: str, user_id: str | None) -> bool:
         return await self.stm.may_use(session_id, user_id)
 
+    async def count_guest_question(self, address: str) -> bool:
+        return await self.stm.count_guest_question(address)
+
     async def load(
         self,
         session_id: str,

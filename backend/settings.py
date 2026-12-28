@@ -9,6 +9,7 @@ REQUIRED_NAMES = ("LLM_MODEL", "LLM_BASE_URL", "LLM_API_KEY", "CONN_STR")
 JUDGE_NAMES = ("EVAL_MODEL", "EVAL_MODEL_BASE_URL", "EVAL_MODEL_API_KEY")
 ALLOWED_DATABASE_SCHEMES = ("postgresql", "postgres")
 AUTH_NAMES = ("CLERK_JWKS_URL", "CLERK_AUTHORIZED_PARTIES")
+MIN_INTERNAL_KEY_LENGTH = 32
 
 
 class SettingsError(ValueError):
@@ -34,6 +35,7 @@ class Settings:
     llm: ModelEndpoint
     judge: ModelEndpoint | None
     auth: AuthSettings | None
+    internal_api_key: str | None
 
 
 def _present_value(environment: Mapping[str, str], name: str) -> str | None:
@@ -103,6 +105,10 @@ def load_settings(environment: Mapping[str, str]) -> Settings:
 
     problems += _auth_problems(environment)
 
+    internal_api_key = _present_value(environment, "INTERNAL_API_KEY")
+    if internal_api_key is not None and len(internal_api_key) < MIN_INTERNAL_KEY_LENGTH:
+        problems.append(f"INTERNAL_API_KEY must be at least {MIN_INTERNAL_KEY_LENGTH} characters")
+
     if problems:
         raise SettingsError("Invalid settings: " + "; ".join(problems))
 
@@ -115,6 +121,7 @@ def load_settings(environment: Mapping[str, str]) -> Settings:
         llm=_endpoint(environment, "LLM_MODEL", "LLM_BASE_URL", "LLM_API_KEY"),
         judge=judge,
         auth=_auth(environment),
+        internal_api_key=internal_api_key,
     )
 
 

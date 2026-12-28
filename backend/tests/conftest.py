@@ -73,3 +73,14 @@ def redis_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     finally:
         server.terminate()
         server.wait(timeout=10)
+
+
+@pytest.fixture(autouse=True)
+def _trusted_caller() -> Iterator[None]:
+    """Most tests are about behavior behind the shared key. The key has its own tests."""
+    from auth import require_internal_key
+    from main import app
+
+    app.dependency_overrides[require_internal_key] = lambda: None
+    yield
+    app.dependency_overrides.clear()

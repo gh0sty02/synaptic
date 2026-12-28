@@ -451,7 +451,8 @@ export const ChatContainer = () => {
       });
 
       if (!response.ok || !response.body) {
-        throw new Error(`Request failed: ${response.status}`);
+        const body: { error?: string } = await response.json().catch(() => ({}));
+        throw new Error(body.error ?? `Status ${response.status}`);
       }
 
       const reader = response.body.getReader();

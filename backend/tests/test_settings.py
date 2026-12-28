@@ -161,3 +161,18 @@ def test_rejects_a_key_address_without_https() -> None:
 
     with pytest.raises(SettingsError, match="https"):
         load_settings(environment)
+
+
+def test_loads_the_shared_key_when_set() -> None:
+    assert load_settings(REQUIRED_ENVIRONMENT).internal_api_key is None
+
+    settings = load_settings({**REQUIRED_ENVIRONMENT, "INTERNAL_API_KEY": "k" * 32})
+
+    assert settings.internal_api_key == "k" * 32
+
+
+def test_rejects_a_short_shared_key_without_printing_it() -> None:
+    with pytest.raises(SettingsError, match="INTERNAL_API_KEY") as error:
+        load_settings({**REQUIRED_ENVIRONMENT, "INTERNAL_API_KEY": "short-secret"})
+
+    assert "short-secret" not in str(error.value)
