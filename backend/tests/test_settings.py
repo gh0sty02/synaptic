@@ -176,3 +176,11 @@ def test_rejects_a_short_shared_key_without_printing_it() -> None:
         load_settings({**REQUIRED_ENVIRONMENT, "INTERNAL_API_KEY": "short-secret"})
 
     assert "short-secret" not in str(error.value)
+
+
+def test_loads_the_admin_user_ids() -> None:
+    assert load_settings(REQUIRED_ENVIRONMENT).admin_user_ids == frozenset()
+
+    settings = load_settings({**REQUIRED_ENVIRONMENT, "ADMIN_USER_IDS": "user_1, user_2,"})
+
+    assert settings.admin_user_ids == frozenset({"user_1", "user_2"})

@@ -149,8 +149,13 @@ psql "$CONN_STR" -f backend/db/schema.sql
 
 Place the source CSVs under `dataset/kaggle/` and `dataset/stackexchange/`, then:
 
+`/ingest` is for admins only.
+Sign in, run `await window.Clerk.session.getToken()` in the browser console, and put your Clerk user ID in `ADMIN_USER_IDS`.
+The token lasts about a minute.
+
 ```bash
 curl -X POST http://localhost:8000/ingest \
+  -H "Authorization: Bearer $CLERK_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{}'
 ```
@@ -179,11 +184,15 @@ npm run dev
 | Method   | Endpoint                | Description                                       |
 | -------- | ------------------------ | -------------------------------------------------- |
 | `POST`   | `/v1/chat/completions`   | Stream a response (OpenAI-compatible SSE), guardrail-checked on input and output |
-| `POST`   | `/ingest`                | Trigger dataset ingestion                          |
-| `GET`    | `/health`                | Service health check                               |
-| `GET`    | `/sessions/{id}`         | Get session history — **currently broken**, calls the loader with no session ID; see [Roadmap](#roadmap) 3.2 |
+| `GET`    | `/sessions/{id}`         | Get session history                                |
+| `POST`   | `/sessions/{id}/claim`   | Move a guest chat to the signed-in account         |
 | `DELETE` | `/sessions/{id}`         | End session (archive → summarise long-term memory) |
-| `GET`    | `/metrics`               | Query count, error count, average latency          |
+| `POST`   | `/ingest`                | Trigger dataset ingestion (admins)                 |
+| `GET`    | `/metrics`               | Query count, error count, average latency (admins) |
+| `GET`    | `/health`                | Service health check                               |
+
+The chat and session endpoints accept calls only from the Next.js server, which sends the shared `INTERNAL_API_KEY`.
+A guest may ask 2 questions per client address in 24 hours.
 
 ### POST /v1/chat/completions
 

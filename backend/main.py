@@ -23,7 +23,7 @@ import agents.nodes.orchestrator as orch_module
 import agents.nodes.rag_agent as rag_agent_module
 from agents.graph import REDIS_URL, graph_builder
 from agents.state import SynapticState
-from auth import build_token_verifier, optional_user_id, require_internal_key
+from auth import build_token_verifier, optional_user_id, require_admin, require_internal_key
 from chain.sources import build_sources
 from constants import SYSTEM_PROMPT
 from guardrails.classifier import (
@@ -139,6 +139,7 @@ async def lifespan(application: FastAPI):
     global app_graph, memory_manager
     app.state.token_verifier = build_token_verifier(get_settings().auth)
     app.state.internal_api_key = get_settings().internal_api_key
+    app.state.admin_user_ids = get_settings().admin_user_ids
 
     redis_client = aioredis.from_url(REDIS_URL)
     db_url = CONN_STR
@@ -176,6 +177,8 @@ app = FastAPI(title="Synaptic", lifespan=lifespan)
 # Both are set at startup. Until then every token and every chat or session request is refused.
 app.state.token_verifier = None
 app.state.internal_api_key = None
+app.state.admin_user_ids = frozenset()
+ADMIN_ONLY = [Depends(require_admin)]
 # Checked before the token, so callers without the key cannot make us fetch Clerk's keys.
 FRONTEND_ONLY = [Depends(require_internal_key)]
 
@@ -273,7 +276,7 @@ async def get_session(session_id: str, user_id: str | None = Depends(optional_us
     return {"session_id": session_id, "turns": turns, "turn_count": len(turns)}
 
 
-@app.get("/metrics")
+@app.get("/metrics", dependencies=ADMIN_ONLY)
 def metrics():
     total = _metrics["total_queries"]
     avg_latency = (_metrics["_latency_sum_ms"] / total) if total else 0.0
@@ -284,7 +287,7 @@ def metrics():
     }
 
 
-@app.post("/ingest")
+@app.post("/ingest", dependencies=ADMIN_ONLY)
 async def ingest(request: IngestRequest):
     def _run() -> int:
         docs = SODatasetBuilder(DATA_PATH, EVAL_IDS_PATH).build_from_sources(

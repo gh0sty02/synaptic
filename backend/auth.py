@@ -5,7 +5,7 @@ from collections.abc import Callable
 from typing import Any
 
 import jwt
-from fastapi import Header, HTTPException, Request
+from fastapi import Depends, Header, HTTPException, Request
 
 from settings import AuthSettings
 
@@ -91,3 +91,10 @@ def require_internal_key(
         raise HTTPException(status_code=401, detail="Not allowed")
     if not hmac.compare_digest(x_internal_key.encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Not allowed")
+
+
+def require_admin(request: Request, user_id: str | None = Depends(optional_user_id)) -> None:
+    if user_id is None:
+        raise _unauthorized()
+    if user_id not in request.app.state.admin_user_ids:
+        raise HTTPException(status_code=403, detail="Admins only")

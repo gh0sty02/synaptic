@@ -36,6 +36,7 @@ class Settings:
     judge: ModelEndpoint | None
     auth: AuthSettings | None
     internal_api_key: str | None
+    admin_user_ids: frozenset[str]
 
 
 def _present_value(environment: Mapping[str, str], name: str) -> str | None:
@@ -76,13 +77,16 @@ def _auth_problems(environment: Mapping[str, str]) -> list[str]:
     return []
 
 
+def _comma_separated(value: str) -> frozenset[str]:
+    return frozenset(item.strip() for item in value.split(",") if item.strip())
+
+
 def _auth(environment: Mapping[str, str]) -> AuthSettings | None:
     if _missing_names(environment, AUTH_NAMES):
         return None
-    parties = environment["CLERK_AUTHORIZED_PARTIES"].split(",")
     return AuthSettings(
         jwks_url=environment["CLERK_JWKS_URL"].strip(),
-        authorized_parties=frozenset(party.strip() for party in parties if party.strip()),
+        authorized_parties=_comma_separated(environment["CLERK_AUTHORIZED_PARTIES"]),
     )
 
 
@@ -122,6 +126,7 @@ def load_settings(environment: Mapping[str, str]) -> Settings:
         judge=judge,
         auth=_auth(environment),
         internal_api_key=internal_api_key,
+        admin_user_ids=_comma_separated(environment.get("ADMIN_USER_IDS", "")),
     )
 
 
