@@ -7,38 +7,41 @@ Run from the backend directory: python -m scripts.delete_ownerless_sessions [--d
 import argparse
 import asyncio
 import os
+from collections import defaultdict
 
 import redis.asyncio as aioredis
 from dotenv import load_dotenv
-from langgraph.checkpoint.redis.aio import AsyncRedisSaver
 
-SESSION_KEY_PATTERNS = ("session:*", "checkpoint:*", "checkpoint_latest:*", "checkpoint_write:*")
+# Keys are matched by name: LangGraph's thread delete misses the stubs it leaves behind.
+KEY_PREFIXES = (
+    "session",
+    "checkpoint",
+    "checkpoint_blob",
+    "checkpoint_latest",
+    "checkpoint_write",
+    "write_keys_zset",
+)
 
 
-async def _session_ids(client: aioredis.Redis) -> set[str]:
-    session_ids = set()
-    for pattern in SESSION_KEY_PATTERNS:
-        async for key in client.scan_iter(pattern, count=1000):
-            session_ids.add(key.split(":")[1])
-    return session_ids
+async def _keys_by_session(client: aioredis.Redis) -> dict[str, list[str]]:
+    keys: dict[str, list[str]] = defaultdict(list)
+    for prefix in KEY_PREFIXES:
+        async for key in client.scan_iter(f"{prefix}:*", count=1000):
+            keys[key.split(":")[1]].append(key)
+    return keys
 
 
 async def delete_ownerless_sessions(redis_url: str, delete: bool) -> list[str]:
     """Return the IDs of sessions with no owner, deleting them when asked."""
     client = aioredis.from_url(redis_url, decode_responses=True)
     try:
-        ownerless = [
-            session_id
-            for session_id in sorted(await _session_ids(client))
-            if await client.hget(f"session:{session_id}:meta", "owner") is None
-        ]
-        if not delete:
-            return ownerless
-        async with AsyncRedisSaver.from_conn_string(redis_url) as saver:
-            await saver.asetup()
-            for session_id in ownerless:
-                await saver.adelete_thread(session_id)
-                await client.delete(f"session:{session_id}:turns", f"session:{session_id}:meta")
+        ownerless = []
+        for session_id, keys in sorted((await _keys_by_session(client)).items()):
+            if await client.hget(f"session:{session_id}:meta", "owner") is not None:
+                continue
+            ownerless.append(session_id)
+            if delete:
+                await client.delete(*keys)
         return ownerless
     finally:
         await client.aclose()

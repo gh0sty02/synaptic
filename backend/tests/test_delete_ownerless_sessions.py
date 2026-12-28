@@ -18,6 +18,9 @@ def test_deletes_only_sessions_without_an_owner(redis_url: str) -> None:
     client.rpush("session:free:turns", "turn")
     client.rpush("session:owned:turns", "turn")
     client.hset("session:owned:meta", "owner", "user_a")
+    # LangGraph leaves stubs like these behind, which its own thread delete does not find.
+    client.json().set("checkpoint:stub:__empty__:1", "$", {"has_writes": True})
+    client.zadd("write_keys_zset:stub:__empty__:1", {"gone": 1})
 
     async def scenario() -> None:
         async with AsyncRedisSaver.from_conn_string(redis_url) as saver:
@@ -25,10 +28,10 @@ def test_deletes_only_sessions_without_an_owner(redis_url: str) -> None:
             for session_id in ("free", "owned", "expired"):
                 await write_checkpoint(saver, session_id)
 
-            assert await delete_ownerless_sessions(redis_url, delete=False) == ["expired", "free"]
+            assert await delete_ownerless_sessions(redis_url, delete=False) == ["expired", "free", "stub"]
             assert client.exists("session:free:turns"), "a dry run must delete nothing"
 
-            assert await delete_ownerless_sessions(redis_url, delete=True) == ["expired", "free"]
+            assert await delete_ownerless_sessions(redis_url, delete=True) == ["expired", "free", "stub"]
             assert await delete_ownerless_sessions(redis_url, delete=False) == []
 
     asyncio.run(scenario())
@@ -36,4 +39,5 @@ def test_deletes_only_sessions_without_an_owner(redis_url: str) -> None:
     assert not client.exists("session:free:turns")
     assert client.exists("session:owned:turns")
     assert list(client.scan_iter("checkpoint:owned:*"))
-    assert not list(client.scan_iter("checkpoint:free:*"))
+    assert not list(client.scan_iter("*:free:*"))
+    assert not list(client.scan_iter("*:stub:*"))
