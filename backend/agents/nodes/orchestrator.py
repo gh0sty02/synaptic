@@ -73,7 +73,7 @@ async def orchestrator_node(state: SynapticState) -> dict[str, Any]:
     langfuse = get_client()
 
     memory_result = await memory_manager.load(
-        session_id=state["session_id"], query=state["query"]
+        session_id=state["session_id"], query=state["query"], user_id=state["user_id"]
     )
 
     pre_bundle = assemble(

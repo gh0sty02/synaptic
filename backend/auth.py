@@ -6,7 +6,10 @@ from typing import Any
 import jwt
 from fastapi import Header, HTTPException, Request
 
+from settings import AuthSettings
+
 BEARER_PREFIX = "Bearer "
+KEY_CACHE_SECONDS = 3600
 
 
 class InvalidTokenError(Exception):
@@ -38,6 +41,16 @@ class TokenVerifier:
         if not claims["sub"]:
             raise InvalidTokenError("the token names no user")
         return claims["sub"]
+
+
+def build_token_verifier(settings: AuthSettings | None) -> TokenVerifier | None:
+    if settings is None:
+        return None
+    keys = jwt.PyJWKClient(settings.jwks_url, lifespan=KEY_CACHE_SECONDS, timeout=10)
+    return TokenVerifier(
+        signing_key_for=lambda token: keys.get_signing_key_from_jwt(token).key,
+        authorized_parties=settings.authorized_parties,
+    )
 
 
 def _unauthorized() -> HTTPException:

@@ -21,7 +21,7 @@ Historical phase prose does not override present code.
 
 ### Phase 6: Clerk sign-in and session owners (D-045, D-046)
 
-Status: in progress on `feat/phase6-clerk-auth`. The comprehension gate passed on 2026-12-28. Slice 1 is built: `backend/auth.py:TokenVerifier` and `optional_user_id`, plus optional `CLERK_JWKS_URL` and `CLERK_AUTHORIZED_PARTIES` in `backend/settings.py`. No endpoint uses them yet, so the request path below is still planned.
+Status: in progress on `feat/phase6-clerk-auth`. The comprehension gate passed on 2026-12-28. Slice 1 is built: `backend/auth.py:TokenVerifier` and `optional_user_id`, plus optional `CLERK_JWKS_URL` and `CLERK_AUTHORIZED_PARTIES` in `backend/settings.py`. Slice 2 is built: `ShortTermMemory.may_use` enforces the owner for chat, `GET` and `DELETE /sessions/{id}` and the new `POST /sessions/{id}/claim`, long-term memory is filtered by `user_id` and skipped for guests, and the chat route sends no `Authorization` header. The token check and owner check in the diagram below are implemented; the shared key, guest limit, admin check and frontend sign-in are still planned. `db/migrations/add_session_owners.sql` and `scripts/delete_ownerless_sessions.py` have not run on live data.
 
 Planned request path, not current behavior:
 

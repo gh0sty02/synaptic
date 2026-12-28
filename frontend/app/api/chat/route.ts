@@ -4,7 +4,11 @@ export const runtime = 'nodejs';
 
 const client = new OpenAI({
   baseURL: `${process.env.FASTAPI_URL ?? 'http://localhost:8000'}/v1`,
-  apiKey: 'dummy',
+  apiKey: 'unused', // the SDK insists on a key
+  // Without this the SDK sends the key as a Bearer token, which the backend refuses.
+  defaultHeaders: { Authorization: null },
+  // A retried question would be counted twice against the guest limit.
+  maxRetries: 0,
 });
 
 type ChatRequestBody = {

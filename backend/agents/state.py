@@ -8,6 +8,7 @@ from langchain_core.messages import BaseMessage
 class SynapticState(TypedDict):
     # Core
     session_id: str
+    user_id: str | None  # from the verified token; None for a guest
     query: str
     messages: Annotated[Sequence[BaseMessage], operator.add]
 

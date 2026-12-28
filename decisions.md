@@ -1954,3 +1954,9 @@ Store the owner in the unused `session:{id}:meta` hash, and check it on every se
 ### Consequences
 
 - D-021's browser-only session list is not needed. With owners stored on the server, the sidebar can list a user's own sessions in a later step.
+
+### Live data before the cleanup (2026-12-28)
+
+- `memory_summaries` has no rows, so the migration deletes nothing.
+- Redis holds no `session:*` keys, and LangGraph checkpoints for 79 threads with no owner.
+- The checkpoints have no expiry, so they stay until deleted. New chats will keep adding to them. Giving them an expiry is still open.

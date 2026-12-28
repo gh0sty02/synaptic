@@ -7,7 +7,8 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from auth import InvalidTokenError, TokenVerifier, optional_user_id
+from auth import InvalidTokenError, TokenVerifier, build_token_verifier, optional_user_id
+from settings import AuthSettings
 
 FRONTEND_ORIGIN = "http://localhost:3000"
 CLERK_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -112,3 +113,19 @@ def test_a_token_is_refused_when_sign_in_is_not_configured() -> None:
     response = client_for(None).get("/who", headers={"Authorization": f"Bearer {make_token()}"})
 
     assert response.status_code == 401
+
+
+def test_no_verifier_is_built_when_sign_in_is_not_configured() -> None:
+    assert build_token_verifier(None) is None
+
+
+def test_the_built_verifier_refuses_a_token_that_is_not_a_token() -> None:
+    settings = AuthSettings(
+        jwks_url="https://clerk.invalid/.well-known/jwks.json",
+        authorized_parties=frozenset({FRONTEND_ORIGIN}),
+    )
+    verifier = build_token_verifier(settings)
+
+    assert verifier is not None
+    with pytest.raises(InvalidTokenError):
+        verifier.user_id("not-a-token")

@@ -9,7 +9,7 @@ from typing import Literal
 
 import asyncpg
 import redis.asyncio as aioredis
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -24,6 +24,7 @@ import agents.nodes.orchestrator as orch_module
 import agents.nodes.rag_agent as rag_agent_module
 from agents.graph import REDIS_URL, graph_builder
 from agents.state import SynapticState
+from auth import build_token_verifier, optional_user_id
 from chain.sources import build_sources
 from constants import SYSTEM_PROMPT
 from guardrails.classifier import (
@@ -45,6 +46,7 @@ from memory.long_term import LongTermMemory
 from memory.manager import MemoryManager
 from memory.short_term import ShortTermMemory
 from retrieval import reranker
+from settings import get_settings
 
 logger = logging.getLogger(__name__)
 app_graph = None
@@ -135,6 +137,7 @@ def is_upstream_connection_error(exc: Exception) -> bool:
 @asynccontextmanager
 async def lifespan(application: FastAPI):
     global app_graph, memory_manager
+    app.state.token_verifier = build_token_verifier(get_settings().auth)
 
     redis_client = aioredis.from_url(REDIS_URL)
     db_url = CONN_STR
@@ -169,6 +172,7 @@ async def lifespan(application: FastAPI):
 
 
 app = FastAPI(title="Synaptic", lifespan=lifespan)
+app.state.token_verifier = None  # set at startup; until then every token is refused
 
 
 class ChatMessage(BaseModel):
@@ -194,8 +198,6 @@ def extract_query_from_messages(messages: list[ChatMessage]) -> str:
         if messages[i].role == "user":
             return messages[i].content
 
-    from fastapi import HTTPException
-
     raise HTTPException(status_code=422, detail="No user message found in messages")
 
 
@@ -213,13 +215,29 @@ def health():
     return {"status": "ok"}
 
 
+async def require_session_access(
+    manager: MemoryManager, session_id: str, user_id: str | None
+) -> None:
+    if not await manager.may_use_session(session_id, user_id):
+        raise HTTPException(status_code=403, detail="This chat belongs to another account")
+
+
 @app.delete("/sessions/{session_id}", status_code=204)
-async def delete_session(session_id: str):
-    await mem_module.memory_manager.archive_session(session_id)
+async def delete_session(session_id: str, user_id: str | None = Depends(optional_user_id)):
+    await require_session_access(mem_module.memory_manager, session_id, user_id)
+    await mem_module.memory_manager.archive_session(session_id, user_id)
+
+
+@app.post("/sessions/{session_id}/claim", status_code=204)
+async def claim_session(session_id: str, user_id: str | None = Depends(optional_user_id)):
+    if user_id is None:
+        raise HTTPException(status_code=401, detail="Sign in to keep this chat")
+    await require_session_access(mem_module.memory_manager, session_id, user_id)
 
 
 @app.get("/sessions/{session_id}")
-async def get_session(session_id: str):
+async def get_session(session_id: str, user_id: str | None = Depends(optional_user_id)):
+    await require_session_access(mem_module.memory_manager, session_id, user_id)
     turns = await mem_module.memory_manager.stm.load(session_id)
     return {"session_id": session_id, "turns": turns, "turn_count": len(turns)}
 
@@ -251,18 +269,22 @@ async def ingest(request: IngestRequest):
 
 
 @app.post("/v1/chat/completions")
-async def chat_completions(request: ChatCompletionRequest):
+async def chat_completions(
+    request: ChatCompletionRequest, user_id: str | None = Depends(optional_user_id)
+):
     query = extract_query_from_messages(request.messages)
     session_id = request.session_id or str(uuid.uuid4())
+    await require_session_access(memory_manager, session_id, user_id)
     langfuse_trace_id = make_langfuse_trace_id(session_id)
     completion_id = f"chatcmpl-{uuid.uuid4().hex}"
     created_at = int(time.time())
 
     langfuse_handler = CallbackHandler(trace_context={"trace_id": langfuse_trace_id})
-    mem_result = await memory_manager.load(session_id, query)
+    mem_result = await memory_manager.load(session_id, query, user_id)
 
     initial_state: SynapticState = {
         "session_id": session_id,
+        "user_id": user_id,
         "query": query,
         "messages": [],
         "intent": "",

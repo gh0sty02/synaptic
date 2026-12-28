@@ -77,12 +77,15 @@ CREATE INDEX IF NOT EXISTS idx_chunks_bm25
 CREATE TABLE IF NOT EXISTS memory_summaries (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     session_id      TEXT NOT NULL,
+    user_id         TEXT NOT NULL,
     summary         TEXT NOT NULL,
     embedding       VECTOR(768),
     turn_count      INTEGER NOT NULL,
     created_at      TIMESTAMPTZ DEFAULT NOW(),
     relevance_score FLOAT DEFAULT 1.0
 );
+
+CREATE INDEX IF NOT EXISTS memory_summaries_user_id_idx ON memory_summaries (user_id);
 
 CREATE INDEX IF NOT EXISTS memory_summaries_embedding_idx
     ON memory_summaries

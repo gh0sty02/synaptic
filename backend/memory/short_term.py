@@ -43,7 +43,24 @@ class ShortTermMemory:
         async with self._r.pipeline() as pipe:
             pipe.rpush(key, entry)
             pipe.expire(key, self.TTL_SECONDS)
+            # The owner must never expire before the turns it protects.
+            pipe.expire(self._meta_key(session_id), self.TTL_SECONDS)
             await pipe.execute()
+
+    async def may_use(self, session_id: str, user_id: str | None) -> bool:
+        """Whether the caller may use the session. A signed-in user claims a free one.
+
+        A guest (user_id None) may only use a session that has no owner.
+        """
+        meta_key = self._meta_key(session_id)
+        if user_id is not None:
+            await self._r.hsetnx(meta_key, "owner", user_id)  # type: ignore[misc]
+        owner = await self._r.hget(meta_key, "owner")  # type: ignore[misc]
+        if owner != user_id:
+            return False
+        if user_id is not None:
+            await self._r.expire(meta_key, self.TTL_SECONDS)
+        return True
 
     async def load(self, session_id: str) -> list[dict[str, Any]]:
         """Return last MAX_TURNS pairs. Drops oldest pairs if over TOKEN_BUDGET."""
