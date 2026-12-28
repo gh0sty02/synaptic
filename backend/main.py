@@ -201,7 +201,7 @@ def extract_query_from_messages(messages: list[ChatMessage]) -> str:
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origin_regex=r"^http://localhost:3\d*$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
