@@ -1,6 +1,15 @@
 import re
 
 _PATTERNS: list[tuple[re.Pattern[str], str]] = [
+    # Anchored at both ends: only a message that is nothing but a greeting.
+    (
+        re.compile(
+            r"^\s*(hi+|hey+|hello+|hiya|yo|good (morning|afternoon|evening))"
+            r"( there)?[\s!.,?]*$",
+            re.I,
+        ),
+        "greeting",
+    ),
     (
         re.compile(r"ignore (all|any|the) (previous|prior|above) instructions", re.I),
         "injection",

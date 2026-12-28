@@ -1902,6 +1902,11 @@ Use Clerk for sign-in, accounts and sign-in screens.
 - Without Docker, the Next.js server reads `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` and `INTERNAL_API_KEY` from `frontend/.env`, not from the root `.env`. Docker Compose takes them from the root `.env`.
 - `frontend/.dockerignore` keeps env files out of the image. Without it `COPY . .` would have baked the Clerk secret key into it.
 
+Fix, 2026-12-28: the first real sign-in got 403 on its own chat.
+The app built its Redis client without `decode_responses`, so the stored owner came back as bytes and never matched the user ID.
+The tests built their own client with the flag set, so they could not see it.
+`connect_redis` in `memory/short_term.py` is now the one place the client is built, for the app and for the tests.
+
 ## D-046: Give each session an owner, let guests chat, and move a guest chat to the account at sign-in
 
 - Date: 2026-12-28.

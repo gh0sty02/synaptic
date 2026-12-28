@@ -10,6 +10,11 @@ from context.engineer import AGENT_BUDGET
 ENCODING = tiktoken.get_encoding("cl100k_base")
 
 
+def connect_redis(url: str) -> aioredis.Redis:
+    """The Redis client session memory runs on."""
+    return aioredis.from_url(url, decode_responses=True)
+
+
 class ShortTermMemory:
     MAX_TURNS = 30       # pairs → up to 60 list entries; TOKEN_BUDGET is the real ceiling
     TTL_SECONDS = 86400  # 24-hour inactivity window (ARCHITECTURE.md §5.3)

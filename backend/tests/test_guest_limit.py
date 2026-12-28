@@ -3,21 +3,20 @@ from types import SimpleNamespace
 
 import pytest
 import redis as sync_redis
-import redis.asyncio as aioredis
 from fastapi.testclient import TestClient
 from langgraph.checkpoint.base import empty_checkpoint
 
 import main
 from auth import optional_user_id, require_internal_key
 from memory.checkpointer import open_checkpointer
-from memory.short_term import ShortTermMemory
+from memory.short_term import ShortTermMemory, connect_redis
 
 CHAT_BODY = {"model": "test", "messages": [{"role": "user", "content": "hello"}]}
 
 
 def test_a_guest_gets_two_questions_per_address(redis_url: str) -> None:
     async def scenario() -> None:
-        client = aioredis.from_url(redis_url, decode_responses=True)
+        client = connect_redis(redis_url)
         await client.flushdb()
         memory = ShortTermMemory(client)
 

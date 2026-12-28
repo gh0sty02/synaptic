@@ -2,16 +2,14 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-import redis.asyncio as aioredis
-
 from memory.long_term import LongTermMemory
 from memory.manager import MemoryManager
-from memory.short_term import ShortTermMemory
+from memory.short_term import ShortTermMemory, connect_redis
 
 
 def with_memory(redis_url: str, scenario: Callable[[ShortTermMemory, Any], Awaitable[None]]):
     async def run() -> None:
-        client = aioredis.from_url(redis_url, decode_responses=True)
+        client = connect_redis(redis_url)
         await client.flushdb()
         try:
             await scenario(ShortTermMemory(client), client)

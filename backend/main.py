@@ -8,7 +8,6 @@ from contextlib import asynccontextmanager
 from typing import Literal
 
 import asyncpg
-import redis.asyncio as aioredis
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -44,7 +43,7 @@ from llm import utility_llm
 from memory.checkpointer import open_checkpointer
 from memory.long_term import LongTermMemory
 from memory.manager import MemoryManager
-from memory.short_term import ShortTermMemory
+from memory.short_term import ShortTermMemory, connect_redis
 from retrieval import reranker
 from settings import get_settings
 
@@ -141,7 +140,7 @@ async def lifespan(application: FastAPI):
     app.state.internal_api_key = get_settings().internal_api_key
     app.state.admin_user_ids = get_settings().admin_user_ids
 
-    redis_client = aioredis.from_url(REDIS_URL)
+    redis_client = connect_redis(REDIS_URL)
     db_url = CONN_STR
     db_pool = await asyncpg.create_pool(db_url)
 
