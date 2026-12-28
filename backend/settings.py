@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 REQUIRED_NAMES = ("LLM_MODEL", "LLM_BASE_URL", "LLM_API_KEY", "CONN_STR")
 JUDGE_NAMES = ("EVAL_MODEL", "EVAL_MODEL_BASE_URL", "EVAL_MODEL_API_KEY")
 ALLOWED_DATABASE_SCHEMES = ("postgresql", "postgres")
+AUTH_NAMES = ("CLERK_JWKS_URL", "CLERK_AUTHORIZED_PARTIES")
 
 
 class SettingsError(ValueError):
@@ -22,10 +23,17 @@ class ModelEndpoint:
 
 
 @dataclass(frozen=True)
+class AuthSettings:
+    jwks_url: str
+    authorized_parties: frozenset[str]
+
+
+@dataclass(frozen=True)
 class Settings:
     database_url: str
     llm: ModelEndpoint
     judge: ModelEndpoint | None
+    auth: AuthSettings | None
 
 
 def _present_value(environment: Mapping[str, str], name: str) -> str | None:
@@ -55,6 +63,27 @@ def _endpoint(
     )
 
 
+def _auth_problems(environment: Mapping[str, str]) -> list[str]:
+    missing_names = _missing_names(environment, AUTH_NAMES)
+    if len(missing_names) == len(AUTH_NAMES):
+        return []
+    if missing_names:
+        return [f"{', '.join(missing_names)} missing while other sign-in values are set"]
+    if not environment["CLERK_JWKS_URL"].strip().startswith("https://"):
+        return ["CLERK_JWKS_URL must start with https://"]
+    return []
+
+
+def _auth(environment: Mapping[str, str]) -> AuthSettings | None:
+    if _missing_names(environment, AUTH_NAMES):
+        return None
+    parties = environment["CLERK_AUTHORIZED_PARTIES"].split(",")
+    return AuthSettings(
+        jwks_url=environment["CLERK_JWKS_URL"].strip(),
+        authorized_parties=frozenset(party.strip() for party in parties if party.strip()),
+    )
+
+
 def load_settings(environment: Mapping[str, str]) -> Settings:
     problems = [f"{name} is missing" for name in _missing_names(environment, REQUIRED_NAMES)]
 
@@ -72,6 +101,8 @@ def load_settings(environment: Mapping[str, str]) -> Settings:
             f"Set all of {', '.join(JUDGE_NAMES)} or none of them"
         )
 
+    problems += _auth_problems(environment)
+
     if problems:
         raise SettingsError("Invalid settings: " + "; ".join(problems))
 
@@ -83,6 +114,7 @@ def load_settings(environment: Mapping[str, str]) -> Settings:
         database_url=environment["CONN_STR"].strip(),
         llm=_endpoint(environment, "LLM_MODEL", "LLM_BASE_URL", "LLM_API_KEY"),
         judge=judge,
+        auth=_auth(environment),
     )
 
 

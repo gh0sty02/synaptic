@@ -1,0 +1,68 @@
+"""Who is calling: a signed-in user, identified only by a Clerk session token, or a guest."""
+
+from collections.abc import Callable
+from typing import Any
+
+import jwt
+from fastapi import Header, HTTPException, Request
+
+BEARER_PREFIX = "Bearer "
+
+
+class InvalidTokenError(Exception):
+    """The token cannot be trusted. The message never contains the token."""
+
+
+class TokenVerifier:
+    def __init__(
+        self, signing_key_for: Callable[[str], Any], authorized_parties: frozenset[str]
+    ) -> None:
+        self._signing_key_for = signing_key_for
+        self._authorized_parties = authorized_parties
+
+    def user_id(self, token: str) -> str:
+        try:
+            claims = jwt.decode(
+                token,
+                self._signing_key_for(token),
+                algorithms=["RS256"],
+                options={"require": ["exp", "nbf", "sub"]},
+            )
+        except jwt.PyJWTError as error:
+            raise InvalidTokenError(type(error).__name__) from error
+
+        # Clerk leaves azp out when the request that made the token had no origin.
+        authorized_party = claims.get("azp")
+        if authorized_party is not None and authorized_party not in self._authorized_parties:
+            raise InvalidTokenError("the token was made for another origin")
+        if not claims["sub"]:
+            raise InvalidTokenError("the token names no user")
+        return claims["sub"]
+
+
+def _unauthorized() -> HTTPException:
+    return HTTPException(
+        status_code=401,
+        detail="Sign-in could not be verified",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def optional_user_id(
+    request: Request, authorization: str | None = Header(default=None)
+) -> str | None:
+    """None means a guest. A token that fails the check is refused, never downgraded to a guest.
+
+    A plain function, so FastAPI runs it in a thread and a key fetch cannot block the event loop.
+    """
+    if authorization is None:
+        return None
+
+    verifier: TokenVerifier | None = request.app.state.token_verifier
+    if verifier is None or not authorization.startswith(BEARER_PREFIX):
+        raise _unauthorized()
+
+    try:
+        return verifier.user_id(authorization.removeprefix(BEARER_PREFIX))
+    except InvalidTokenError as error:
+        raise _unauthorized() from error

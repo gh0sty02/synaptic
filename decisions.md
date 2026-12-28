@@ -1845,10 +1845,10 @@ All 187 questions together, Cohere Rerank 5 Fast:
 ## D-045: Use Clerk for sign-in, and check its token in FastAPI
 
 - Date: 2026-12-28.
-- Status: Proposed. Not implemented.
+- Status: Accepted. In progress on `feat/phase6-clerk-auth`.
 - Phase: Phase 6 - Authentication
 - Scope (planned): `frontend/proxy.ts` (new), `frontend/app/layout.tsx`, `frontend/app/auth/page.tsx`, `frontend/app/api/chat/route.ts`, `frontend/components/ui/user-menu.tsx`, `frontend/app/profile/page.tsx`, `frontend/lib/mock.ts`, `backend/auth.py` (new), `backend/main.py`, `backend/settings.py`, `.env.example`.
-- Comprehension gate: not run yet.
+- Comprehension gate: passed on 2026-12-28. The order of checks and the source of identity needed further rounds.
 - Rationale confidence: Clerk behavior checked against the Clerk docs on 2026-12-28. Nothing built or measured.
 
 ### Context
@@ -1867,9 +1867,11 @@ Use Clerk for sign-in, accounts and sign-in screens.
 - No page requires sign-in, because signed-out guests can chat (D-046).
 - The chat route reads the user's session token with `auth().getToken()` on the Next.js server. When there is one, it sends it to FastAPI as `Authorization: Bearer <token>`.
 - FastAPI checks the token itself in a new `backend/auth.py` and never trusts the Next.js server blindly, because port 8000 can be reached without going through Next.js.
-- The check uses PyJWT with the public keys from Clerk's JWKS URL (`CLERK_JWKS_URL`), fetched once and cached: algorithm RS256, a valid signature, `exp` and `nbf`, and an `azp` that is one of the allowed frontend origins.
+- The check uses PyJWT with the public keys from Clerk's JWKS URL (`CLERK_JWKS_URL`), fetched once and cached: algorithm RS256, a valid signature, `exp` and `nbf`, and an `azp` that, when present, is one of the allowed frontend origins. A token without `azp` is accepted, as the Clerk docs advise.
 - The token's `sub` is the `user_id` used everywhere else.
 - A request with no token is a guest. A request with a token that fails the check gets 401, and is never treated as a guest.
+
+- The chat route builds its OpenAI client with `apiKey: 'dummy'`, which sends `Authorization: Bearer dummy`. The header must be removed for guests in the same step that wires the check into the chat endpoint.
 
 ### Alternatives Considered
 
@@ -1894,11 +1896,11 @@ Use Clerk for sign-in, accounts and sign-in screens.
 ## D-046: Give each session an owner, let guests chat, and move a guest chat to the account at sign-in
 
 - Date: 2026-12-28.
-- Status: Proposed. Not implemented.
+- Status: Accepted. In progress on `feat/phase6-clerk-auth`.
 - Phase: Phase 6 - Authentication
 - Scope (planned): `backend/memory/short_term.py`, `backend/memory/long_term.py`, `backend/memory/manager.py`, `backend/main.py`, `backend/db/schema.sql`, `backend/db/migrations/` (new script), `frontend/components/ui/chat-container.tsx`.
 - Depends on: D-045 for `user_id`.
-- Comprehension gate: not run yet.
+- Comprehension gate: passed on 2026-12-28.
 - Rationale confidence: The gaps are confirmed in the code on 2026-12-28. The design is not built.
 
 ### Context

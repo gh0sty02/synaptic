@@ -21,7 +21,7 @@ Historical phase prose does not override present code.
 
 ### Phase 6: Clerk sign-in and session owners (D-045, D-046)
 
-Status: planned, not implemented. The comprehension gate has not run. No code has changed for this phase.
+Status: in progress on `feat/phase6-clerk-auth`. The comprehension gate passed on 2026-12-28. Slice 1 is built: `backend/auth.py:TokenVerifier` and `optional_user_id`, plus optional `CLERK_JWKS_URL` and `CLERK_AUTHORIZED_PARTIES` in `backend/settings.py`. No endpoint uses them yet, so the request path below is still planned.
 
 Planned request path, not current behavior:
 
