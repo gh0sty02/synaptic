@@ -1893,6 +1893,15 @@ Use Clerk for sign-in, accounts and sign-in screens.
 - `.env.example` gains the Clerk publishable key, the Clerk secret key for the frontend, the Clerk JWKS URL for FastAPI and the allowed origins.
 - Ingest and metrics access is a separate open question, recorded under D-046.
 
+### As built (2026-12-28)
+
+- `@clerk/nextjs` 7.15.3. Clerk's sign-in lives at `/auth/[[...auth]]` and takes the app's theme variables.
+- The user menu keeps its own dropdown with Clerk's user data, not `<UserButton>`, so the sidebar looks the same signed in or out.
+- The chat cannot send until the saved session has been checked, so a question never goes to a chat that is about to be replaced.
+- Signing out starts a new chat, because the old session belongs to the account.
+- Without Docker, the Next.js server reads `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` and `INTERNAL_API_KEY` from `frontend/.env`, not from the root `.env`. Docker Compose takes them from the root `.env`.
+- `frontend/.dockerignore` keeps env files out of the image. Without it `COPY . .` would have baked the Clerk secret key into it.
+
 ## D-046: Give each session an owner, let guests chat, and move a guest chat to the account at sign-in
 
 - Date: 2026-12-28.

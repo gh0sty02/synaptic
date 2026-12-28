@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Brain,
@@ -21,6 +22,7 @@ import { CitationList } from './citations';
 import { AppShell } from './app-shell';
 import { useSidebar } from './app-sidebar';
 import { toCitations, type Citation, type Source } from '@/lib/citations';
+import { useChatSession, type StoredTurn } from '@/lib/use-chat-session';
 import type { MockConversation } from '@/lib/mock';
 import { cn } from '@/lib/utils';
 
@@ -29,6 +31,8 @@ type Message = {
   role: 'user' | 'assistant';
   content: string;
   error?: boolean;
+  /** The guest used up the free questions. */
+  needsSignIn?: boolean;
   withdrawn?: boolean;
   citations?: Citation[];
 };
@@ -218,7 +222,12 @@ function AssistantMessage({
             <p className="text-sm leading-6 text-destructive">
               {message.content}
             </p>
-            {canRegenerate && (
+            {message.needsSignIn && (
+              <Button asChild size="sm" className="mt-2">
+                <Link href="/auth">Sign in</Link>
+              </Button>
+            )}
+            {canRegenerate && !message.needsSignIn && (
               <button
                 onClick={onRegenerate}
                 className="mt-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
@@ -376,11 +385,24 @@ export const ChatContainer = () => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const sessionId = useRef(crypto.randomUUID());
   const abortRef = useRef<AbortController | null>(null);
   const stoppedRef = useRef(false);
   const nearBottomRef = useRef(true);
   const { setOpen } = useSidebar();
+  const { sessionId, newSession, isSignedIn, isReady } = useChatSession(
+    showSavedTurns,
+  );
+
+  function showSavedTurns(turns: StoredTurn[]) {
+    setActiveConversationId(null);
+    setMessages(
+      turns.map((turn, i) => ({
+        id: `saved-${i}`,
+        role: turn.role === 'human' ? 'user' : 'assistant',
+        content: turn.content,
+      })),
+    );
+  }
 
   useEffect(() => {
     const ta = textareaRef.current;
@@ -414,14 +436,14 @@ export const ChatContainer = () => {
     setInput('');
     setMessages([]);
     setActiveConversationId(null);
-    sessionId.current = crypto.randomUUID();
+    newSession();
     nearBottomRef.current = true;
   }
 
   function loadConversation(conversation: MockConversation) {
     stop();
     setActiveConversationId(conversation.id);
-    sessionId.current = crypto.randomUUID();
+    newSession();
     nearBottomRef.current = true;
 
     setMessages(
@@ -452,6 +474,21 @@ export const ChatContainer = () => {
 
       if (!response.ok || !response.body) {
         const body: { error?: string } = await response.json().catch(() => ({}));
+        if (response.status === 429 && !isSignedIn) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId
+                ? {
+                    ...m,
+                    error: true,
+                    needsSignIn: true,
+                    content: body.error ?? 'Sign in to keep chatting.',
+                  }
+                : m,
+            ),
+          );
+          return;
+        }
         throw new Error(body.error ?? `Status ${response.status}`);
       }
 
@@ -521,7 +558,7 @@ export const ChatContainer = () => {
 
   async function send(prompt?: string) {
     const text = prompt ?? input;
-    if (!text.trim() || isStreaming) return;
+    if (!text.trim() || isStreaming || !isReady) return;
 
     const userMessage: Message = {
       id: crypto.randomUUID(),
@@ -684,7 +721,7 @@ export const ChatContainer = () => {
               ) : (
                 <Button
                   onClick={() => void send()}
-                  disabled={!input.trim()}
+                  disabled={!input.trim() || !isReady}
                   size="icon-sm"
                   className="rounded-full"
                   aria-label="Send message"

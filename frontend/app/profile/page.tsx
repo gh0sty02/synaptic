@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useUser } from '@clerk/nextjs';
+import { ArrowLeft } from 'lucide-react';
 import { AppShell } from '@/components/ui/app-shell';
 import {
   applyTheme,
@@ -8,7 +11,7 @@ import {
   writeThemeMode,
   type ThemeMode,
 } from '@/components/ui/theme-toggle';
-import { mockUser } from '@/lib/mock';
+import { UserBadge } from '@/components/ui/user-badge';
 import { cn } from '@/lib/utils';
 
 const MODEL_KEY = 'synaptic-model';
@@ -54,6 +57,47 @@ const THEME_OPTIONS: { value: ThemeMode; label: string; swatch: string }[] = [
     swatch: 'bg-linear-to-r from-white to-neutral-900',
   },
 ];
+
+function AccountDetails() {
+  const { isLoaded, user } = useUser();
+
+  if (!isLoaded) return <div className="h-14" />;
+
+  if (!user) {
+    return (
+      <p className="flex h-14 items-center text-sm text-muted-foreground">
+        <span>
+          You are chatting as a guest.{' '}
+          <Link href="/auth" className="font-medium text-primary hover:underline">
+            Sign in
+          </Link>{' '}
+          to keep your chats.
+        </span>
+      </p>
+    );
+  }
+
+  const email = user.primaryEmailAddress?.emailAddress;
+  const name = user.fullName ?? user.username ?? email ?? 'Account';
+  const memberSince = user.createdAt?.toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
+
+  return (
+    <div className="flex items-center gap-4">
+      <UserBadge name={name} className="size-14 text-xl" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-foreground">{name}</p>
+        <p className="truncate font-mono text-[11px] text-muted-foreground/80">
+          {[email, memberSince && `Member since ${memberSince}`]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export default function ProfilePage() {
   const [mode, setMode] = useState<ThemeMode>('system');
@@ -106,6 +150,14 @@ export default function ProfilePage() {
     <AppShell sidebar={{ currentTitle: 'Settings' }}>
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-2xl space-y-5 px-4 py-8">
+          {/* The sidebar is hidden on small screens. */}
+          <Link
+            href="/"
+            className="flex w-fit items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground md:hidden"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            Back to chat
+          </Link>
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-foreground">
               Settings
@@ -115,28 +167,8 @@ export default function ProfilePage() {
             </p>
           </div>
 
-          <Card
-            title="Profile"
-            description="This information is visible to your workspace."
-          >
-            <div className="flex items-center gap-4">
-              <span className="flex size-14 items-center justify-center rounded-[30%] bg-linear-to-br from-[#da7756] to-[#b85c3a] text-xl font-semibold text-white">
-                {mockUser.initials}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <p className="truncate text-sm font-medium text-foreground">
-                    {mockUser.name}
-                  </p>
-                  <span className="rounded-md border border-border px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                    {mockUser.plan}
-                  </span>
-                </div>
-                <p className="truncate font-mono text-[11px] text-muted-foreground/80">
-                  {mockUser.email} · Member since {mockUser.memberSince}
-                </p>
-              </div>
-            </div>
+          <Card title="Profile" description="Your account.">
+            <AccountDetails />
           </Card>
 
           <Card
