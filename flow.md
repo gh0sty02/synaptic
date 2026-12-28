@@ -19,9 +19,32 @@ Historical phase prose does not override present code.
 
 ## Active Change
 
+### Phase 6: Clerk sign-in and session owners (D-045, D-046)
+
+Status: planned, not implemented. The comprehension gate has not run. No code has changed for this phase.
+
+Planned request path, not current behavior:
+
+```mermaid
+flowchart TD
+    B["Browser chat window<br/>session ID kept in sessionStorage (planned)"] --> R["frontend/app/api/chat/route.ts<br/>auth().getToken() (planned)"]
+    R -- "Bearer token if signed in (planned)" --> V["backend/auth.py<br/>check RS256, exp, nbf, azp (planned)"]
+    V -- "bad token" --> E401["401"]
+    V -- "no token: guest" --> O["owner check on session:{id}:meta (planned)"]
+    V -- "valid: user_id = sub" --> O
+    O -- "owned by someone else" --> E403["403"]
+    O -- "no owner + signed in" --> C["HSETNX owner = user_id (planned)"]
+    C --> G["graph run as today"]
+    O -- "allowed" --> G
+    G --> M["MemoryManager.load<br/>long-term recall filtered by user_id, skipped for guests (planned)"]
+```
+
+- Sign-in redirect: the chat window reads the session ID back from `sessionStorage`, calls `POST /sessions/{id}/claim`, and redraws the chat from `GET /sessions/{id}`.
+- `memory_summaries` gains `user_id`. Existing sessions, checkpoints and summaries are deleted once, after the user confirms.
+
 ### Remote reranker (D-044)
 
-Status: implemented on `feat/hosted-reranker`, 108 backend tests pass. An end-to-end check of 17 questions ran against the live service on 2026-12-26, plus a forced fallback on 2 questions. The chat window has not been checked in a browser.
+Status: merged to main through PR #20 (merge commit `92f2a70`). An end-to-end check of 17 questions ran against the live service on 2026-12-26, plus a forced fallback on 2 questions. On 2026-12-28 all 112 backend tests, ruff, ESLint and the frontend type check pass on main. The chat window has not been checked in a browser.
 
 - With `HOSTED_RERANKER_MODEL` set, `backend/retrieval/reranker.py:rerank` sends the query and the merged pool to the hosted model through OpenRouter, with each post cut to 4,000 characters.
 - Posts scoring below 0.5 are dropped, and the top three are kept.
@@ -29,9 +52,9 @@ Status: implemented on `feat/hosted-reranker`, 108 backend tests pass. An end-to
 - With the setting empty, only the local model runs, as before.
 - The retrieval stages before the reranker do not change.
 
-### Phase 4: output checks, blocked routing and saving (D-038 to D-042)
+### Phase 4: output checks, blocked routing, saving and sources (D-038 to D-043)
 
-Status: implemented on `feat/phase4-guardrail-routing`, 81 backend tests pass. The chat window change is checked by type and lint only and has not run against a live backend.
+Status: merged to main through PR #19 (merge commit `80c004a`). The chat window change is checked by type and lint only and has not been seen in a browser against a live backend.
 
 - Section 7 below shows the stream order.
 - A triage `blocked` intent goes to the blocked node.
@@ -323,8 +346,12 @@ flowchart LR
 | Phase 3.5 - Postgres Full-Text Search | Historical. Removed from code by D-031. In-memory BM25 replaced with a generated `tsvector`/GIN column on `chunks`, scored via `ts_rank_cd`; shared `tokenize()` used at ingestion and query time; live DB migration and backfill verified complete. | Branch `feat/replace-bm25-with-postgres-tsvector`, `backend/retrieval/fulltext_retriever.py`, `backend/retrieval/tokenize.py`, `backend/db/schema.sql`, decision D-018. |
 | Phase 3.6 - Real BM25 via `pg_search` | `tsvector` replaced as the default sparse retriever with real BM25 scoring via the ParadeDB `pg_search` extension (`idx_chunks_bm25` index, `BM25Retriever`, `paradedb.score`) — fixes tsvector's AND-gate (partial-term matches dropped before scoring). `SPARSE_RETRIEVER` env switch keeps `FullTextRetriever`/tsvector live as the rollback path; tsvector/GIN deletion deferred one eval cycle past adoption (G-9). Verified: judge-free diagnostic (zero-doc rate 84%→10%, n=50) and RAGAS context precision/recall through the full hybrid pipeline (recall 0.056→0.085, precision 0.347→0.412, n=50, same judge). | Branch `feat/replace-tsvector-with-pg-search-bm25`, `backend/retrieval/bm25_retriever.py`, `backend/db/schema.sql` (`idx_chunks_bm25`), `backend/chain/rag_chain.py` (`SPARSE_RETRIEVER` default), `backend/evals/sparse_diagnostic.py`, decision D-020. |
 
-D-031 update (2026-11-26): the `SPARSE_RETRIEVER` switch and the tsvector code named above are removed. The live database columns remain until a person runs the migration.
-| Phase 4 - Guardrails | Input heuristics, LLM classification, fail-closed routing, static refusals, a triage `blocked` route, windowed output checks with a final check and an overlap, a free prompt-leak check, withdrawal of a failed answer, saving only accepted answers, a withdrawn-answer notice in the chat window, and a guardrail eval runner exist. | Branch `feat/guardrails`, commits `76183d2`, `144dc24`, and `ea21d35`. Branch `feat/phase4-guardrail-routing`, commits `12df691`, `ece3272`, `6a4db30`, and `a9c9dc6`. Decisions D-038 to D-042. |
+D-031 update (2026-11-26): the `SPARSE_RETRIEVER` switch and the tsvector code named above are removed. On 2026-12-09 `drop_tsvector.sql` ran on the live database, so the tsvector column and its index are gone too.
+
+| Phase | Verified implementation | Evidence boundary |
+| --- | --- | --- |
+| Retrieval follow-up - Hosted reranker | `backend/retrieval/reranker.py:rerank` uses Cohere Rerank 5 Fast through OpenRouter when `HOSTED_RERANKER_MODEL` is set, and falls back to the local GTE ModernBERT model on any failure. An answer that says nothing was found gets no sources. | PR #20, merge commit `92f2a70`. Decision D-044. |
+| Phase 4 - Guardrails | Input heuristics, LLM classification, fail-closed routing, static refusals, a triage `blocked` route, windowed output checks with a final check and an overlap, a free prompt-leak check, withdrawal of a failed answer, saving only accepted answers, a withdrawn-answer notice in the chat window, real sources sent with the stop chunk, and a guardrail eval runner exist. The latest eval run on 312 questions blocked no good question and missed no attack. | Branch `feat/guardrails`, commits `76183d2`, `144dc24`, and `ea21d35`. PR #19, merge commit `80c004a`. Decisions D-038 to D-043. `experiments/guardrail_20261221_163859.json`. |
 | Phase 5 - Implemented slices only | Langfuse traces, observed nodes, basic metrics, RAGAS reference evaluation code, and the basic chat UI exist. | Commits `60ac653` and `3646615`, current tracing, eval, metrics, and frontend code. The phase as a whole is not marked complete. |
 
 ## Startup Flow

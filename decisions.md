@@ -859,6 +859,17 @@ Persist `session_id` client-side (`localStorage`) so a reload reconnects to the 
 - This decision remains Proposed until the comprehension gate (mental model, diagram, quiz, readiness confirmation) runs and the user confirms the direction, per AGENTS.md — phase work is always substantial.
 - `flow.md` Active Change must track this as the open phase until implementation starts or the direction changes.
 
+### Update (2026-12-28)
+
+A fresh read of the code changes the gaps above.
+
+- Gap 4 is fixed: `GET /sessions/{session_id}` now passes the session ID to `stm.load`.
+- Gaps 1, 2, 3 and 5 remain. The chat window still makes a new session ID on every load, `_meta_key` is still written nowhere, and a session that expires in Redis is still lost.
+- New finding: `LongTermMemory` search in `backend/memory/long_term.py` ranks the summaries of every session with no owner filter. With more than one user, one person's archived conversations can be recalled into another person's answer.
+- The sidebar, user menu and profile page still read `frontend/lib/mock.ts`.
+
+The client-only session list proposed above was a workaround for the missing auth. If auth (Phase 6) comes first, the session list can be scoped to a user on the server, and the workaround is not needed. The direction stays Proposed until the user picks the order.
+
 ## D-022: Frontend visual overhaul with dummy-data scaffolding for unbuilt features
 
 - Date: 2026-08-21
@@ -1554,7 +1565,7 @@ No setting was changed after this run.
 ## D-038: Show the answer first, check each part, and withdraw the whole answer on a failure
 
 - Date: 2026-12-20.
-- Status: Implemented on `feat/phase4-guardrail-routing`.
+- Status: Implemented and merged to main through PR #19 (merge commit `80c004a`).
 - Phase: Phase 4
 - Scope: `backend/main.py`, `backend/guardrails/output_window.py`, `backend/guardrails/classifier.py`, and `backend/tests/test_stream_outcomes.py`.
 - Supersedes: the "not checked" tradeoffs in D-013.
@@ -1596,7 +1607,7 @@ A leak that sat in the unchecked tail went out with no check at all.
 ## D-039: Block answers that repeat the system instructions with a free check
 
 - Date: 2026-12-20.
-- Status: Implemented on `feat/phase4-guardrail-routing`.
+- Status: Implemented and merged to main through PR #19 (merge commit `80c004a`).
 - Phase: Phase 4
 - Scope: `backend/guardrails/leak_check.py` and `backend/guardrails/classifier.py`.
 - Rationale confidence: Verified.
@@ -1621,7 +1632,7 @@ A leak that sat in the unchecked tail went out with no check at all.
 ## D-040: Send a triage "blocked" intent to a refusal and accept only intents the graph can route
 
 - Date: 2026-12-20.
-- Status: Implemented on `feat/phase4-guardrail-routing`.
+- Status: Implemented and merged to main through PR #19 (merge commit `80c004a`).
 - Phase: Phase 4
 - Scope: `backend/agents/graph.py` and `backend/agents/nodes/triage.py`.
 - Supersedes: the route table row in `flow.md` that sent `blocked` to the RAG agent.
@@ -1641,7 +1652,7 @@ A leak that sat in the unchecked tail went out with no check at all.
 ## D-041: Save the turn only after the answer passes, and remove the writer node
 
 - Date: 2026-12-20.
-- Status: Implemented on `feat/phase4-guardrail-routing`.
+- Status: Implemented and merged to main through PR #19 (merge commit `80c004a`).
 - Phase: Phase 4
 - Scope: `backend/agents/graph.py`, `backend/main.py`, and the deleted `backend/agents/nodes/writer_node.py`.
 - Rationale confidence: Verified.
@@ -1668,7 +1679,7 @@ That ran before the last output check, so a withdrawn answer was already in memo
 ## D-042: Show a withdrawn answer as a notice instead of matching marker text
 
 - Date: 2026-12-20.
-- Status: Implemented on `feat/phase4-guardrail-routing`. Not yet run against a live backend.
+- Status: Implemented and merged to main through PR #19 (merge commit `80c004a`). Not yet run against a live backend.
 - Phase: Phase 4
 - Scope: `frontend/app/api/chat/route.ts`, `frontend/components/ui/chat-container.tsx`, and `frontend/lib/mock.ts`.
 - Supersedes: the `[Response retracted` marker in D-022 and D-013.
@@ -1688,7 +1699,7 @@ That ran before the last output check, so a withdrawn answer was already in memo
 ## D-043: Send real sources with the stop chunk and delete the sample chips
 
 - Date: 2026-12-21.
-- Status: Implemented on `feat/phase4-guardrail-routing`. Checked against the running backend for three questions, not yet seen in the browser.
+- Status: Implemented and merged to main through PR #19 (merge commit `80c004a`). Checked against the running backend for three questions, not yet seen in the browser.
 - Phase: Phase 4
 - Scope: `backend/chain/sources.py` (new), `backend/agents/nodes/rag_agent.py`, `backend/main.py`, `frontend/app/api/chat/route.ts`, `frontend/lib/citations.ts` (new), `frontend/lib/mock.ts`, `frontend/components/ui/chat-container.tsx`, and `frontend/components/ui/citations.tsx`.
 - Supersedes: the placeholder chips in D-022 and its rejected alternative of sending citations from `backend/main.py`.
@@ -1723,7 +1734,7 @@ The backend kept only the title and score of each retrieved post, so it had no l
 ## D-044: Use a hosted reranker, Cohere Rerank 5 Fast, with the local model as fallback
 
 - Date: 2026-12-25.
-- Status: Implemented on `feat/hosted-reranker`. The end-to-end check ran on 2026-12-26 and passed on the points below. The choice is not called final until it is merged.
+- Status: Accepted. Merged to main through PR #20 (merge commit `92f2a70`). The end-to-end check ran on 2026-12-26 and passed on the points below. Not yet seen in the browser.
 - Phase: Phase 1.2 - Retrieval Quality
 - Scope: `backend/retrieval/reranker.py`, `backend/evals/retrieval_runner.py`, `backend/tests/test_hosted_reranker.py`, `.env.example` and `README.md`. This record also adds `evals/queries.fresh.jsonl`.
 - Supersedes: the choice of GTE ModernBERT as the only reranker in D-037. It stays as the fallback.
@@ -1829,4 +1840,115 @@ All 187 questions together, Cohere Rerank 5 Fast:
 
 ### Consequences
 
-- `cross-encoder/ms-marco-MiniLM-L-6-v2` is still to be deleted from the local model cache once the application no longer uses it.
+- `cross-encoder/ms-marco-MiniLM-L-6-v2` is no longer used by the application. It was deleted from the local model cache on 2026-12-10, and on 2026-12-28 only `gte-reranker-modernbert-base` remains there.
+
+## D-045: Use Clerk for sign-in, and check its token in FastAPI
+
+- Date: 2026-12-28.
+- Status: Proposed. Not implemented.
+- Phase: Phase 6 - Authentication
+- Scope (planned): `frontend/proxy.ts` (new), `frontend/app/layout.tsx`, `frontend/app/auth/page.tsx`, `frontend/app/api/chat/route.ts`, `frontend/components/ui/user-menu.tsx`, `frontend/app/profile/page.tsx`, `frontend/lib/mock.ts`, `backend/auth.py` (new), `backend/main.py`, `backend/settings.py`, `.env.example`.
+- Comprehension gate: not run yet.
+- Rationale confidence: Clerk behavior checked against the Clerk docs on 2026-12-28. Nothing built or measured.
+
+### Context
+
+The README plans Phase 6 as Google and GitHub sign-in.
+The `/auth` page, the user menu and the profile page exist only as mock screens that read `frontend/lib/mock.ts`.
+FastAPI serves every endpoint with no identity, so it cannot tell users apart.
+The browser never calls FastAPI directly: `frontend/app/api/chat/route.ts` runs on the Next.js server and forwards the chat request to FastAPI.
+
+### Decision
+
+Use Clerk for sign-in, accounts and sign-in screens.
+
+- `frontend/proxy.ts` runs `clerkMiddleware()`. Next.js 16 names this file `proxy.ts`, not `middleware.ts`.
+- `<ClerkProvider>` wraps the app in `app/layout.tsx`. Clerk's sign-in replaces the mock `/auth` page, and `<UserButton>` replaces the mock user menu.
+- No page requires sign-in, because signed-out guests can chat (D-046).
+- The chat route reads the user's session token with `auth().getToken()` on the Next.js server. When there is one, it sends it to FastAPI as `Authorization: Bearer <token>`.
+- FastAPI checks the token itself in a new `backend/auth.py` and never trusts the Next.js server blindly, because port 8000 can be reached without going through Next.js.
+- The check uses PyJWT with the public keys from Clerk's JWKS URL (`CLERK_JWKS_URL`), fetched once and cached: algorithm RS256, a valid signature, `exp` and `nbf`, and an `azp` that is one of the allowed frontend origins.
+- The token's `sub` is the `user_id` used everywhere else.
+- A request with no token is a guest. A request with a token that fails the check gets 401, and is never treated as a guest.
+
+### Alternatives Considered
+
+- Auth.js or better-auth, hosted by us. Rejected: they need an OAuth callback, a users table and token renewal of our own, while Clerk gives all of it with less code to maintain. The cost is that user records live with Clerk, not in our Postgres. Only a stable `user_id` is needed here, so that is acceptable.
+- Building Google and GitHub OAuth by hand. Rejected for the same reasons, with more risk.
+- Clerk's Python SDK `authenticate_request`. Not chosen for now: it needs the Starlette request converted to an `httpx.Request` and the secret key, while a plain check with the public keys covers the same claims with a library already installed. It stays the fallback if the plain check misses a case.
+- Trusting a user ID header set by the Next.js server. Rejected: anyone who reaches port 8000 could set it.
+
+### Accepted Tradeoffs
+
+- Users live with Clerk. Leaving Clerk later means moving users.
+- Clerk bills per monthly active user once the free tier is used up.
+- FastAPI needs to reach Clerk to fetch the keys the first time and after a key change. If it cannot and has no cached key, signed-in requests get 401. Guests are not affected.
+- A copied public key in settings was rejected: it needs no network, but it breaks when Clerk changes the key, and Clerk's docs advise the JWKS URL.
+
+### Consequences
+
+- `frontend/lib/mock.ts` loses `mockUser`. The sample conversations stay until D-021.
+- `.env.example` gains the Clerk publishable key, the Clerk secret key for the frontend, the Clerk JWKS URL for FastAPI and the allowed origins.
+- Ingest and metrics access is a separate open question, recorded under D-046.
+
+## D-046: Give each session an owner, let guests chat, and move a guest chat to the account at sign-in
+
+- Date: 2026-12-28.
+- Status: Proposed. Not implemented.
+- Phase: Phase 6 - Authentication
+- Scope (planned): `backend/memory/short_term.py`, `backend/memory/long_term.py`, `backend/memory/manager.py`, `backend/main.py`, `backend/db/schema.sql`, `backend/db/migrations/` (new script), `frontend/components/ui/chat-container.tsx`.
+- Depends on: D-045 for `user_id`.
+- Comprehension gate: not run yet.
+- Rationale confidence: The gaps are confirmed in the code on 2026-12-28. The design is not built.
+
+### Context
+
+- Redis keeps each chat at `session:{id}:turns`, and the LangGraph checkpoint uses the same ID as its thread. Nothing records who owns a session.
+- `ShortTermMemory._meta_key` is defined and deleted but never written.
+- `LongTermMemory.load` ranks the summaries of every session with no filter, so with more than one user one person's archived chats can reach another person's answer.
+- `memory_summaries` has no owner column.
+- The chat window makes a new session ID on every load, so the full-page redirect of a Google or GitHub sign-in would lose the guest chat.
+- The user chose on 2026-12-28: delete existing sessions and summaries that have no owner, let signed-out guests chat, and move the open guest chat to the account when the guest signs in.
+
+### Decision
+
+Store the owner in the unused `session:{id}:meta` hash, and check it on every session request.
+
+| Caller | Session has no owner yet | Session owned by the caller | Session owned by someone else |
+| --- | --- | --- | --- |
+| Guest | Allowed as a guest chat | 403 | 403 |
+| Signed-in user | Claimed: the caller becomes the owner | Allowed | 403 |
+
+- One function decides this for the chat endpoint, `GET /sessions/{id}`, `DELETE /sessions/{id}` and a new `POST /sessions/{id}/claim`.
+- The claim sets the owner only if none is set (`HSETNX`), so two claims cannot both win.
+- The meta hash gets the same 24-hour expiry as the turns, refreshed on each new turn.
+- Guests get recent turns only: no long-term memory recall, and their chats are never summarised into `memory_summaries`.
+- `memory_summaries` gains `user_id TEXT NOT NULL`, and `LongTermMemory.load` and `save_summary` take the `user_id` and filter on it.
+- The chat window keeps its session ID in `sessionStorage`. After the sign-in redirect it reads the ID back, calls the claim endpoint, and redraws the chat from `GET /sessions/{id}`.
+- A one-time script deletes all existing `session:*` keys, the LangGraph checkpoints, and every row of `memory_summaries`, before the column is added. It runs only after the user confirms, because it cannot be undone.
+
+### Alternatives Considered
+
+- Require sign-in to chat. Rejected by the user on 2026-12-28 in favour of guest chat.
+- Claim on the next message only, without a claim endpoint. Rejected: a guest who signs in and then waits more than 24 hours would lose the chat.
+- Give old data to one account instead of deleting it. Rejected by the user.
+- Prefix the Redis keys with the user ID. Rejected: the key is fixed before the owner is known, so a claim would have to rename keys, including the LangGraph checkpoint keys.
+
+### Accepted Tradeoffs
+
+- The guest session ID works like a secret: whoever holds it can read or claim that guest chat. It is a random UUID, sent only between the browser, the Next.js server and FastAPI.
+- Guests can spend model calls without an account, limited as described below.
+- The guest limit trusts the client IP that the Next.js server receives. That is reliable only behind a proxy that sets `x-forwarded-for`. If Next.js is exposed directly, a guest can fake the value and get more questions.
+- People behind one shared network share one guest limit.
+- The OpenAI client in the chat route retries twice by default. It must be set to no retries, or one question could be counted more than once.
+
+### Decided on 2026-12-28
+
+- `/ingest` and `/metrics` require a signed-in admin. An admin is a Clerk user ID listed in the `ADMIN_USER_IDS` setting. No token gives 401, and a user who is not an admin gets 403.
+- A guest may ask 2 questions per 24 hours, counted per client IP in Redis at `guest:{ip}:questions`. The third gets 429, and the chat window asks the guest to sign in.
+- The Next.js server sends the client IP and a shared `INTERNAL_API_KEY` to FastAPI. FastAPI refuses chat and session requests without that key, so the IP header cannot be faked by calling port 8000 directly.
+- Summarising chats into long-term memory when they end (nothing calls `DELETE /sessions/{id}` today) moves to the sidebar phase.
+
+### Consequences
+
+- D-021's browser-only session list is not needed. With owners stored on the server, the sidebar can list a user's own sessions in a later step.
