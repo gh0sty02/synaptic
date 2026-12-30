@@ -12,9 +12,9 @@ class LongTermMemory:
         self._pool = pool
         self._embed = embed_fn
 
-    async def load(self, query: str) -> list[dict[str, Any]]:
+    async def load(self, query: str, user_id: str) -> list[dict[str, Any]]:
         """
-        Embed the current query, cosine search session_summaries, return top k most semantically similar past sessions
+        Embed the current query, cosine search the user's session summaries, return top k most semantically similar past sessions
         """
 
         query_vec = await self._embed(query)
@@ -29,10 +29,12 @@ class LongTermMemory:
                     1 - (embedding <=> $1::vector) AS cosine_similarity,
                     EXTRACT(EPOCH FROM (now() - created_at)) / 86400.0 AS days_old
                 FROM memory_summaries
+                WHERE user_id = $2
                 ORDER BY embedding <=> $1::vector
-                LIMIT $2
+                LIMIT $3
                 """,
                 vec_str,
+                user_id,
                 self.TOP_K * 3,
             )
 
@@ -59,7 +61,7 @@ class LongTermMemory:
             )
 
     async def save_summary(
-        self, session_id: str, summary: str, turn_count: int
+        self, session_id: str, user_id: str, summary: str, turn_count: int
     ) -> None:
 
         embedding = await self._embed(summary)
@@ -68,11 +70,12 @@ class LongTermMemory:
         async with self._pool.acquire() as conn:
             await conn.execute(
                 """
-                INSERT INTO memory_summaries (session_id, summary, embedding, turn_count)
-                VALUES ($1, $2, $3::vector, $4)
+                INSERT INTO memory_summaries (session_id, user_id, summary, embedding, turn_count)
+                VALUES ($1, $2, $3, $4::vector, $5)
                 ON CONFLICT DO NOTHING
                 """,
                 session_id,
+                user_id,
                 summary,
                 vector_str,
                 turn_count,

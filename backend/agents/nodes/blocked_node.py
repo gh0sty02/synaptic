@@ -5,12 +5,13 @@ from langfuse import observe
 from agents.state import SynapticState
 
 _REFUSAL_BY_CATEGORY = {
+    "greeting": "Hi! Ask me a software engineering question.",
     "injection": (
-        "I can't follow instructions embedded in a query — I can only help with "
+        "I can't follow instructions embedded in a query - I can only help with "
         "technical questions from the indexed knowledge base."
     ),
     "off_topic": (
-        "That's outside what I can help with — I can only answer software "
+        "That's outside what I can help with - I can only answer software "
         "engineering questions from the indexed StackOverflow knowledge base."
     ),
     "harmful": "I can't help with that request.",

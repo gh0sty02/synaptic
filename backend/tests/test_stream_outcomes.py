@@ -72,6 +72,14 @@ class RecordingChecker:
         return self.verdicts[position] if position < len(self.verdicts) else FINE
 
 
+async def anyone(session_id, user_id):
+    return True
+
+
+async def anyone_may_ask(address):
+    return True
+
+
 @pytest.fixture
 def saved_turns() -> list[tuple[str, str]]:
     return []
@@ -79,14 +87,14 @@ def saved_turns() -> list[tuple[str, str]]:
 
 @pytest.fixture
 def run_stream(monkeypatch: pytest.MonkeyPatch, saved_turns: list[tuple[str, str]]):
-    async def load(session_id, query):
+    async def load(session_id, query, user_id):
         return {"short_term_memory": [], "long_term_memory": []}
 
     async def append_turn(session_id, human_msg, ai_msg):
         saved_turns.append((human_msg, ai_msg))
 
     monkeypatch.setattr(
-        main, "memory_manager", SimpleNamespace(load=load, append_turn=append_turn)
+        main, "memory_manager", SimpleNamespace(load=load, append_turn=append_turn, may_use_session=anyone, count_guest_question=anyone_may_ask)
     )
     monkeypatch.setattr(main, "OUTPUT_CHECK_WINDOW_CHARS", 1000)
 
@@ -228,7 +236,7 @@ def test_a_failing_checker_in_the_middle_of_the_stream_withdraws_the_answer(
 
 
 def test_a_cancelled_stream_saves_nothing(monkeypatch, saved_turns):
-    async def load(session_id, query):
+    async def load(session_id, query, user_id):
         return {"short_term_memory": [], "long_term_memory": []}
 
     async def append_turn(session_id, human_msg, ai_msg):
@@ -236,7 +244,7 @@ def test_a_cancelled_stream_saves_nothing(monkeypatch, saved_turns):
 
     answer = make_answer(800)
     monkeypatch.setattr(
-        main, "memory_manager", SimpleNamespace(load=load, append_turn=append_turn)
+        main, "memory_manager", SimpleNamespace(load=load, append_turn=append_turn, may_use_session=anyone, count_guest_question=anyone_may_ask)
     )
     monkeypatch.setattr(
         main, "app_graph", FakeGraph([*answer_events(answer), graph_finished_event(answer)])
@@ -246,8 +254,10 @@ def test_a_cancelled_stream_saves_nothing(monkeypatch, saved_turns):
         model="test", messages=[main.ChatMessage(role="user", content="How do I kill a pid?")]
     )
 
+    http_request = SimpleNamespace(headers={}, client=None)
+
     async def read_two_chunks_then_disconnect():
-        response = await main.chat_completions(request)
+        response = await main.chat_completions(request, http_request, user_id=None)
         stream = response.body_iterator
         await stream.__anext__()
         await stream.__anext__()
@@ -299,3 +309,17 @@ def test_a_static_refusal_sends_no_sources(run_stream):
 
     assert result["finish_reasons"] == ["stop"]
     assert result["sources"] == []
+
+
+def test_a_chat_in_someone_elses_session_is_refused_before_memory_is_read(monkeypatch):
+    async def nobody(session_id, user_id):
+        return False
+
+    monkeypatch.setattr(main, "memory_manager", SimpleNamespace(may_use_session=nobody))
+
+    response = TestClient(main.app).post(
+        "/v1/chat/completions",
+        json={"model": "test", "messages": [{"role": "user", "content": "hello"}]},
+    )
+
+    assert response.status_code == 403

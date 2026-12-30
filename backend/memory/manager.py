@@ -21,13 +21,25 @@ class MemoryManager:
         self.ltm = long_term
         self._llm = llm
 
+    async def may_use_session(self, session_id: str, user_id: str | None) -> bool:
+        return await self.stm.may_use(session_id, user_id)
+
+    async def count_guest_question(self, address: str) -> bool:
+        return await self.stm.count_guest_question(address)
+
     async def load(
         self,
         session_id: str,
         query: str,
+        user_id: str | None,
     ) -> dict:
+        """Guests (user_id None) get recent turns only."""
+        if user_id is None:
+            return {"short_term_memory": await self.stm.load(session_id), "long_term_memory": []}
 
-        stm, ltm = await asyncio.gather(self.stm.load(session_id), self.ltm.load(query))
+        stm, ltm = await asyncio.gather(
+            self.stm.load(session_id), self.ltm.load(query, user_id)
+        )
 
         return {"short_term_memory": stm, "long_term_memory": ltm}
 
@@ -41,13 +53,13 @@ class MemoryManager:
             self.ltm.delete_by_session(session_id),
         )
 
-    async def archive_session(self, session_id: str) -> None:
+    async def archive_session(self, session_id: str, user_id: str | None) -> None:
         turns = await self.stm.get_all_for_archival(session_id)
         if not turns:
             return
 
         turn_count = len(turns) // 2
-        if turn_count < self.MIN_TURNS_TO_SUMMARISE:
+        if user_id is None or turn_count < self.MIN_TURNS_TO_SUMMARISE:
             await self.stm.delete(session_id)
             return
 
@@ -59,5 +71,5 @@ class MemoryManager:
             f"{history_text}"
         )
         summary = (await self._llm.ainvoke(prompt)).content
-        await self.ltm.save_summary(session_id, summary, turn_count)
+        await self.ltm.save_summary(session_id, user_id, summary, turn_count)
         await self.stm.delete(session_id)

@@ -1,11 +1,3 @@
-export type MockUser = {
-  name: string;
-  email: string;
-  initials: string;
-  plan: string;
-  memberSince: string;
-};
-
 export type MockConversationMessage = {
   role: 'user' | 'assistant';
   content: string;
@@ -17,14 +9,6 @@ export type MockConversation = {
   title: string;
   group: 'today' | 'yesterday' | 'week';
   messages: MockConversationMessage[];
-};
-
-export const mockUser: MockUser = {
-  name: 'Alex Rivera',
-  email: 'alex@synaptic.dev',
-  initials: 'AR',
-  plan: 'Free',
-  memberSince: 'March 2026',
 };
 
 export const mockConversations: MockConversation[] = [

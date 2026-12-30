@@ -149,8 +149,13 @@ psql "$CONN_STR" -f backend/db/schema.sql
 
 Place the source CSVs under `dataset/kaggle/` and `dataset/stackexchange/`, then:
 
+`/ingest` is for admins only.
+Sign in, run `await window.Clerk.session.getToken()` in the browser console, and put your Clerk user ID in `ADMIN_USER_IDS`.
+The token lasts about a minute.
+
 ```bash
 curl -X POST http://localhost:8000/ingest \
+  -H "Authorization: Bearer $CLERK_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{}'
 ```
@@ -179,11 +184,15 @@ npm run dev
 | Method   | Endpoint                | Description                                       |
 | -------- | ------------------------ | -------------------------------------------------- |
 | `POST`   | `/v1/chat/completions`   | Stream a response (OpenAI-compatible SSE), guardrail-checked on input and output |
-| `POST`   | `/ingest`                | Trigger dataset ingestion                          |
-| `GET`    | `/health`                | Service health check                               |
-| `GET`    | `/sessions/{id}`         | Get session history — **currently broken**, calls the loader with no session ID; see [Roadmap](#roadmap) 3.2 |
+| `GET`    | `/sessions/{id}`         | Get session history                                |
+| `POST`   | `/sessions/{id}/claim`   | Move a guest chat to the signed-in account         |
 | `DELETE` | `/sessions/{id}`         | End session (archive → summarise long-term memory) |
-| `GET`    | `/metrics`               | Query count, error count, average latency          |
+| `POST`   | `/ingest`                | Trigger dataset ingestion (admins)                 |
+| `GET`    | `/metrics`               | Query count, error count, average latency (admins) |
+| `GET`    | `/health`                | Service health check                               |
+
+The chat and session endpoints accept calls only from the Next.js server, which sends the shared `INTERNAL_API_KEY`.
+A guest may ask 2 questions per client address in 24 hours.
 
 ### POST /v1/chat/completions
 
@@ -237,13 +246,13 @@ synaptic/
 | 2     | LangGraph multi-agent graph + memory engineering                   | Done                        |
 | 3     | Context engineering, hybrid search, HyDE, RAGAS evals              | Core done — Langfuse budget-decision logging shipped; reference-based RAGAS metrics (`AnswerCorrectness`) shipped in `ragas_runner.py`'s default metric set |
 | 3.1   | Answer-grounded Stack Overflow dataset (Kaggle + StackExchange)    | Mostly done — `ragas_runner.py` reference metrics remain |
-| 3.2   | Conversation history — listable, resumable past sessions           | Not started on the backend. Frontend UI shell exists (sidebar, session list) but reads mock data from `frontend/lib/mock.ts`, and the one real backend piece (`GET /sessions/{id}`) is currently broken. Real design in progress — needs a client-persisted session ID (currently regenerated on every page load) and a decision on session ownership given no auth exists yet. |
+| 3.2   | Conversation history — listable, resumable past sessions           | Not started on the backend. Frontend UI shell exists (sidebar, session list) but reads mock data from `frontend/lib/mock.ts`. The one real backend piece is `GET /sessions/{id}`, which returns the turns of a session. Real design in progress — needs a client-persisted session ID (currently regenerated on every page load) and a decision on session ownership given no auth exists yet. |
 | 3.5   | Sparse retrieval: Postgres full-text search, replacing in-memory BM25 | Done, then replaced by Phase 3.6 |
 | 3.6   | Real BM25 scoring via `pg_search`, replacing `tsvector`            | Done |
 | 4     | Guardrail classifier — input injection/jailbreak/off-topic + output streaming check | Done — input heuristic + LLM classifier ahead of triage (fail-closed on classifier error), windowed output check during streaming |
 | 4.5   | Metadata filters, tool use, KV/prompt cache, API fixes              | Unblocked now that Phase 4 has shipped, not started            |
 | 5     | Full Langfuse observability, memory depth, UI polish (citations, latency) | Partially done — chat UI shell (sidebar, citations, warning banner, theme toggle) built, citations component currently reads mock data |
-| 6     | OAuth authentication (Google + GitHub)                              | Not started on the backend. Frontend has a sign-in page (Google/GitHub buttons, email/password form) that validates client-side and redirects — no backend call, since no auth endpoint exists |
+| 6     | Authentication with Clerk (Google + GitHub)                        | Built: sign-in, token check in FastAPI, chats owned by their account, 2 free guest questions, admin-only ingest and metrics. Sign-in with a real account was checked locally. |
 | 7     | Tests, RAGAS eval harness, CI                                       | Not started — no test files in the repo             |
 | 8     | Multimodal image input                                              | Not started                 |
 | 9     | Infra and VPS deployment                                            | Not started                 |

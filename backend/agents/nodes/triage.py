@@ -103,10 +103,9 @@ triage_agent = Triage()
 
 @observe(name="triage_node")
 async def triage_node(state: SynapticState):
-    callbacks = state.get("callbacks", [])
     result = await triage_agent.run(
         state["query"],
-        config={"callbacks": callbacks},
+        config={},
         history=state.get("short_term_memory", []),
     )
     return {

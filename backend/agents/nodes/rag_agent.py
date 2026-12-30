@@ -27,14 +27,12 @@ async def rag_agent(state: SynapticState) -> dict[str, Any]:
         short_term_memory=state["short_term_memory"],
         long_term_memory=state["long_term_memory"],
     )
-    callbacks = state.get("callbacks", [])
     result = await rag_chain.ainvoke(
         {
             "question": state["query"],
             "memory_context": bundle.memory_context,
             "use_hyde": state.get("use_hyde", False),
         },
-        config={"callbacks": callbacks},
     )
 
     token_counts = {

@@ -121,3 +121,66 @@ def test_the_docker_compose_database_address_is_accepted() -> None:
     settings = load_settings({**REQUIRED_ENVIRONMENT, "CONN_STR": compose_address})
 
     assert settings.database_url == compose_address
+
+
+AUTH_ENVIRONMENT = {
+    "CLERK_JWKS_URL": "https://example.clerk.accounts.dev/.well-known/jwks.json",
+    "CLERK_AUTHORIZED_PARTIES": "http://localhost:3000, https://app.example.com",
+}
+
+
+def test_sign_in_is_optional() -> None:
+    assert load_settings(REQUIRED_ENVIRONMENT).auth is None
+
+
+def test_loads_the_sign_in_values() -> None:
+    auth = load_settings({**REQUIRED_ENVIRONMENT, **AUTH_ENVIRONMENT}).auth
+
+    assert auth is not None
+    assert auth.jwks_url == AUTH_ENVIRONMENT["CLERK_JWKS_URL"]
+    assert auth.authorized_parties == frozenset(
+        {"http://localhost:3000", "https://app.example.com"}
+    )
+
+
+@pytest.mark.parametrize("missing", list(AUTH_ENVIRONMENT))
+def test_rejects_sign_in_values_that_are_only_partly_set(missing: str) -> None:
+    environment = {**REQUIRED_ENVIRONMENT, **AUTH_ENVIRONMENT}
+    del environment[missing]
+
+    with pytest.raises(SettingsError, match=missing):
+        load_settings(environment)
+
+
+def test_rejects_a_key_address_without_https() -> None:
+    environment = {
+        **REQUIRED_ENVIRONMENT,
+        **AUTH_ENVIRONMENT,
+        "CLERK_JWKS_URL": "http://example.test/.well-known/jwks.json",
+    }
+
+    with pytest.raises(SettingsError, match="https"):
+        load_settings(environment)
+
+
+def test_loads_the_shared_key_when_set() -> None:
+    assert load_settings(REQUIRED_ENVIRONMENT).internal_api_key is None
+
+    settings = load_settings({**REQUIRED_ENVIRONMENT, "INTERNAL_API_KEY": "k" * 32})
+
+    assert settings.internal_api_key == "k" * 32
+
+
+def test_rejects_a_short_shared_key_without_printing_it() -> None:
+    with pytest.raises(SettingsError, match="INTERNAL_API_KEY") as error:
+        load_settings({**REQUIRED_ENVIRONMENT, "INTERNAL_API_KEY": "short-secret"})
+
+    assert "short-secret" not in str(error.value)
+
+
+def test_loads_the_admin_user_ids() -> None:
+    assert load_settings(REQUIRED_ENVIRONMENT).admin_user_ids == frozenset()
+
+    settings = load_settings({**REQUIRED_ENVIRONMENT, "ADMIN_USER_IDS": "user_1, user_2,"})
+
+    assert settings.admin_user_ids == frozenset({"user_1", "user_2"})

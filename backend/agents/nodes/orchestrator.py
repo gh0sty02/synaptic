@@ -36,7 +36,6 @@ class Orchestrator:
         docs_context: str,
         short_term: str,
         long_term: str,
-        callbacks: list | None = None,
     ) -> str:
         context = (
             f"Retrieved documents:\n{docs_context}"
@@ -53,7 +52,7 @@ class Orchestrator:
                 SystemMessage(content=ORCHESTRATOR_PROMPT),
                 HumanMessage(content=f"{context}\n\nUser question: {query}"),
             ],
-            config={"callbacks": callbacks, "tags": ["final_answer"]},
+            config={"tags": ["final_answer"]},
         )
         return response.content
 
@@ -73,7 +72,7 @@ async def orchestrator_node(state: SynapticState) -> dict[str, Any]:
     langfuse = get_client()
 
     memory_result = await memory_manager.load(
-        session_id=state["session_id"], query=state["query"]
+        session_id=state["session_id"], query=state["query"], user_id=state["user_id"]
     )
 
     pre_bundle = assemble(
@@ -101,14 +100,11 @@ async def orchestrator_node(state: SynapticState) -> dict[str, Any]:
         }
     )
 
-    callbacks = state.get("callbacks", [])
-
     answer = await _orchestrator.merge(
         query=state["query"],
         docs_context=bundle.chunks_context,
         short_term=bundle.short_term_context,
         long_term=bundle.long_term_context,
-        callbacks=callbacks,
     )
 
     return {

@@ -1,10 +1,16 @@
 import OpenAI from 'openai';
+import { BACKEND_URL, backendHeaders } from '@/lib/backend';
 
 export const runtime = 'nodejs';
 
 const client = new OpenAI({
-  baseURL: `${process.env.FASTAPI_URL ?? 'http://localhost:8000'}/v1`,
-  apiKey: 'dummy',
+  baseURL: `${BACKEND_URL}/v1`,
+  apiKey: 'unused', // the SDK insists on a key
+  // Without this the SDK sends the key as a Bearer token, which the backend refuses.
+  // A signed-in user's token replaces it per request.
+  defaultHeaders: { Authorization: null },
+  // A retried question would be counted twice against the guest limit.
+  maxRetries: 0,
 });
 
 type ChatRequestBody = {
@@ -15,16 +21,28 @@ type ChatRequestBody = {
 export async function POST(request: Request) {
   const { messages, session_id }: ChatRequestBody = await request.json();
 
-  const upstream = await client.chat.completions.create(
-    {
-      model: 'synaptic',
-      messages,
-      stream: true,
-      // Spread keeps session_id past the SDK's strict body typing
-      ...{ session_id },
-    },
-    { signal: request.signal },
-  );
+  const headers = await backendHeaders(request);
+
+  let upstream;
+  try {
+    upstream = await client.chat.completions.create(
+      {
+        model: 'synaptic',
+        messages,
+        stream: true,
+        // Spread keeps session_id past the SDK's strict body typing
+        ...{ session_id },
+      },
+      { signal: request.signal, headers },
+    );
+  } catch (err) {
+    if (err instanceof OpenAI.APIError && err.status) {
+      // FastAPI's refusals carry a message meant for the person chatting.
+      const { message } = (err.error ?? {}) as { message?: string };
+      return Response.json({ error: message }, { status: err.status });
+    }
+    throw err;
+  }
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
