@@ -1,14 +1,21 @@
 import asyncio
+import contextlib
 import json
+import threading
+import time
 from types import SimpleNamespace
 
+import httpx
 import pytest
+import uvicorn
 from fastapi.testclient import TestClient
 
 import main
 from guardrails.classifier import GuardrailVerdict
 
 DELTA_SIZE = 100
+QUESTION = "How do I kill a pid?"
+GUEST_HEADERS = {"X-Guest-Id": "guest_1"}
 FINE = GuardrailVerdict(blocked=False, category=None, reason="fine")
 BLOCKED = GuardrailVerdict(blocked=True, category="leaked_prompt", reason="leak")
 
@@ -72,30 +79,44 @@ class RecordingChecker:
         return self.verdicts[position] if position < len(self.verdicts) else FINE
 
 
-async def anyone(session_id, user_id):
-    return True
+class RecordingChats:
+    """Stands in for ChatStore: nobody else's chats, and remembers each answer saved."""
+
+    def __init__(self) -> None:
+        self.questions: list[str] = []
+        self.answers: list[tuple[str, str]] = []
+
+    async def taken_by_other(self, chat_id, caller) -> bool:
+        return False
+
+    async def save_question(self, chat_id, caller, question) -> int:
+        self.questions.append(question)
+        return len(self.questions)
+
+    async def save_answer(self, chat_id, question_id, answer, status, sources) -> None:
+        self.answers.append((status, "" if status == "withdrawn" else answer))
 
 
 async def anyone_may_ask(address):
     return True
 
 
-@pytest.fixture
-def saved_turns() -> list[tuple[str, str]]:
-    return []
+async def no_memory(session_id, query, user_id):
+    return {"short_term_memory": [], "long_term_memory": []}
+
+
+def fake_manager(chats: RecordingChats) -> SimpleNamespace:
+    return SimpleNamespace(chats=chats, load=no_memory, count_guest_question=anyone_may_ask)
 
 
 @pytest.fixture
-def run_stream(monkeypatch: pytest.MonkeyPatch, saved_turns: list[tuple[str, str]]):
-    async def load(session_id, query, user_id):
-        return {"short_term_memory": [], "long_term_memory": []}
+def chats() -> RecordingChats:
+    return RecordingChats()
 
-    async def append_turn(session_id, human_msg, ai_msg):
-        saved_turns.append((human_msg, ai_msg))
 
-    monkeypatch.setattr(
-        main, "memory_manager", SimpleNamespace(load=load, append_turn=append_turn, may_use_session=anyone, count_guest_question=anyone_may_ask)
-    )
+@pytest.fixture
+def run_stream(monkeypatch: pytest.MonkeyPatch, chats: RecordingChats):
+    monkeypatch.setattr(main, "memory_manager", fake_manager(chats))
     monkeypatch.setattr(main, "OUTPUT_CHECK_WINDOW_CHARS", 1000)
 
     def run(events: list[dict], checker: RecordingChecker) -> dict:
@@ -103,7 +124,8 @@ def run_stream(monkeypatch: pytest.MonkeyPatch, saved_turns: list[tuple[str, str
         monkeypatch.setattr(main, "guardrail_classifier", checker)
         response = TestClient(main.app).post(
             "/v1/chat/completions",
-            json={"model": "test", "messages": [{"role": "user", "content": "How do I kill a pid?"}]},
+            json={"model": "test", "messages": [{"role": "user", "content": QUESTION}]},
+            headers=GUEST_HEADERS,
         )
         chunks = [
             json.loads(line.removeprefix("data: "))
@@ -171,101 +193,119 @@ def test_a_static_refusal_is_not_sent_to_the_checker(run_stream):
     assert result["text"] == "I can't help with that request."
 
 
-def test_an_accepted_answer_is_saved_after_the_final_check(run_stream, saved_turns):
+def test_an_accepted_answer_is_saved_as_complete(run_stream, chats):
     answer = make_answer(800)
 
     run_stream([*answer_events(answer), graph_finished_event(answer)], RecordingChecker())
 
-    assert saved_turns == [("How do I kill a pid?", answer)]
+    assert chats.questions == [QUESTION]
+    assert chats.answers == [("complete", answer)]
 
 
-def test_an_answer_withdrawn_by_the_final_check_is_not_saved(run_stream, saved_turns):
-    answer = make_answer(1500)
-
-    run_stream(
-        [*answer_events(answer), graph_finished_event(answer)],
-        RecordingChecker([FINE, BLOCKED]),
-    )
-
-    assert saved_turns == []
-
-
-def test_an_answer_withdrawn_mid_stream_is_not_saved(run_stream, saved_turns):
-    answer = make_answer(2300)
+@pytest.mark.parametrize(
+    ("length", "verdicts"), [(1500, [FINE, BLOCKED]), (2300, [BLOCKED])]
+)
+def test_a_withdrawn_answer_is_saved_without_its_text(run_stream, chats, length, verdicts):
+    answer = make_answer(length)
 
     run_stream(
-        [*answer_events(answer), graph_finished_event(answer)],
-        RecordingChecker([BLOCKED]),
+        [*answer_events(answer), graph_finished_event(answer)], RecordingChecker(verdicts)
     )
 
-    assert saved_turns == []
+    assert chats.answers == [("withdrawn", "")]
 
 
-def test_a_static_refusal_is_saved_as_the_answer(run_stream, saved_turns):
+def test_a_static_refusal_is_saved_as_the_answer(run_stream, chats):
     refusal = "I can't help with that request."
 
     run_stream(
         [canned_answer_event(refusal), graph_finished_event(refusal)], RecordingChecker()
     )
 
-    assert saved_turns == [("How do I kill a pid?", refusal)]
+    assert chats.answers == [("complete", refusal)]
 
 
-def test_a_failing_checker_withdraws_the_answer(run_stream, saved_turns):
-    answer = make_answer(800)
-
-    result = run_stream(
-        [*answer_events(answer), graph_finished_event(answer)], RecordingChecker(fails=True)
-    )
-
-    assert result["finish_reasons"] == ["content_filter"]
-    assert saved_turns == []
-
-
-def test_a_failing_checker_in_the_middle_of_the_stream_withdraws_the_answer(
-    run_stream, saved_turns
-):
-    answer = make_answer(2300)
+@pytest.mark.parametrize("length", [800, 2300])
+def test_a_failing_checker_withdraws_the_answer(run_stream, chats, length):
+    answer = make_answer(length)
     checker = RecordingChecker(fails=True)
 
     result = run_stream([*answer_events(answer), graph_finished_event(answer)], checker)
 
     assert result["finish_reasons"] == ["content_filter"]
     assert len(checker.texts) == 1
-    assert saved_turns == []
+    assert chats.answers == [("withdrawn", "")]
 
 
-def test_a_cancelled_stream_saves_nothing(monkeypatch, saved_turns):
-    async def load(session_id, query, user_id):
-        return {"short_term_memory": [], "long_term_memory": []}
+def test_an_error_keeps_what_was_streamed_as_failed(run_stream, chats, monkeypatch):
+    class BrokenGraph(FakeGraph):
+        async def astream_events(self, state, config=None, version=None):
+            yield token_event("partial")
+            raise RuntimeError("the model broke")
 
-    async def append_turn(session_id, human_msg, ai_msg):
-        saved_turns.append((human_msg, ai_msg))
+    monkeypatch.setattr(main, "memory_manager", fake_manager(chats))
+    monkeypatch.setattr(main, "app_graph", BrokenGraph([]))
 
-    answer = make_answer(800)
-    monkeypatch.setattr(
-        main, "memory_manager", SimpleNamespace(load=load, append_turn=append_turn, may_use_session=anyone, count_guest_question=anyone_may_ask)
-    )
-    monkeypatch.setattr(
-        main, "app_graph", FakeGraph([*answer_events(answer), graph_finished_event(answer)])
-    )
-    monkeypatch.setattr(main, "guardrail_classifier", RecordingChecker())
-    request = main.ChatCompletionRequest(
-        model="test", messages=[main.ChatMessage(role="user", content="How do I kill a pid?")]
+    TestClient(main.app).post(
+        "/v1/chat/completions",
+        json={"model": "test", "messages": [{"role": "user", "content": QUESTION}]},
+        headers=GUEST_HEADERS,
     )
 
-    http_request = SimpleNamespace(headers={}, client=None)
+    assert chats.answers == [("failed", "partial")]
 
-    async def read_two_chunks_then_disconnect():
-        response = await main.chat_completions(request, http_request, user_id=None)
-        stream = response.body_iterator
-        await stream.__anext__()
-        await stream.__anext__()
-        await stream.aclose()
 
-    asyncio.run(read_two_chunks_then_disconnect())
+class StalledGraph(FakeGraph):
+    """Streams its events, then waits for a next token that never comes."""
 
-    assert saved_turns == []
+    async def astream_events(self, state, config=None, version=None):
+        for event in self.events:
+            yield event
+        await asyncio.sleep(60)
+
+
+@contextlib.contextmanager
+def served_app():
+    """The app on a real port, so a closed connection behaves as it does in production."""
+    config = uvicorn.Config(main.app, port=0, lifespan="off", log_level="critical", ws="none")
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run)
+    thread.start()
+    try:
+        while not server.started:
+            time.sleep(0.01)
+        yield f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
+    finally:
+        server.should_exit = True
+        thread.join(timeout=10)
+
+
+@pytest.mark.parametrize(
+    ("verdicts", "saved"),
+    [([FINE], ("stopped", "partial answer")), ([BLOCKED], ("withdrawn", ""))],
+)
+def test_pressing_stop_checks_the_partial_answer_then_saves_it(
+    monkeypatch, chats, verdicts, saved
+):
+    checker = RecordingChecker(verdicts)
+    monkeypatch.setattr(main, "memory_manager", fake_manager(chats))
+    monkeypatch.setattr(main, "app_graph", StalledGraph([token_event("partial answer")]))
+    monkeypatch.setattr(main, "guardrail_classifier", checker)
+
+    with served_app() as url:
+        body = {"model": "test", "messages": [{"role": "user", "content": QUESTION}]}
+        with httpx.stream(
+            "POST", f"{url}/v1/chat/completions", json=body, headers=GUEST_HEADERS
+        ) as response:
+            for line in response.iter_lines():
+                if "partial answer" in line:
+                    break  # leaving the block closes the connection
+        deadline = time.monotonic() + 5
+        while not chats.answers and time.monotonic() < deadline:
+            time.sleep(0.05)
+
+    assert checker.texts == ["partial answer"]
+    assert chats.answers == [saved]
 
 
 def test_an_accepted_answer_sends_its_sources_with_the_stop_chunk(run_stream):
@@ -311,15 +351,18 @@ def test_a_static_refusal_sends_no_sources(run_stream):
     assert result["sources"] == []
 
 
-def test_a_chat_in_someone_elses_session_is_refused_before_memory_is_read(monkeypatch):
-    async def nobody(session_id, user_id):
-        return False
+def test_a_question_to_someone_elses_chat_is_refused_and_not_saved(monkeypatch, chats):
+    async def taken(chat_id, caller):
+        return True
 
-    monkeypatch.setattr(main, "memory_manager", SimpleNamespace(may_use_session=nobody))
+    chats.taken_by_other = taken
+    monkeypatch.setattr(main, "memory_manager", SimpleNamespace(chats=chats))
 
     response = TestClient(main.app).post(
         "/v1/chat/completions",
         json={"model": "test", "messages": [{"role": "user", "content": "hello"}]},
+        headers=GUEST_HEADERS,
     )
 
     assert response.status_code == 403
+    assert chats.questions == []

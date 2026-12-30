@@ -109,3 +109,104 @@ def test_an_expired_chat_id_starts_over_empty(postgres_url: str) -> None:
         assert await pool.fetchval("SELECT title FROM chats") == "new"
 
     with_store(postgres_url, scenario)
+
+
+SOURCES = [{"title": "Reverse a list", "url": "https://stackoverflow.com/q/1"}]
+
+
+def test_a_question_is_saved_before_it_has_an_answer(postgres_url: str) -> None:
+    async def scenario(store: ChatStore, pool: asyncpg.Pool) -> None:
+        assert await store.save_question("c1", ALICE, "why?") is not None
+
+        messages = await store.messages("c1")
+
+        assert [(m["role"], m["content"], m["status"]) for m in messages] == [
+            ("human", "why?", "failed")
+        ]
+        assert await store.history("c1") == []
+
+    with_store(postgres_url, scenario)
+
+
+def test_nobody_can_add_a_question_to_someone_elses_chat(postgres_url: str) -> None:
+    async def scenario(store: ChatStore, pool: asyncpg.Pool) -> None:
+        await store.save_question("c1", ALICE, "mine")
+
+        assert await store.save_question("c1", BOB, "intruding") is None
+
+        assert len(await store.messages("c1")) == 1
+
+    with_store(postgres_url, scenario)
+
+
+def test_the_model_sees_complete_and_stopped_exchanges_only(postgres_url: str) -> None:
+    async def scenario(store: ChatStore, pool: asyncpg.Pool) -> None:
+        for status in ("complete", "stopped", "failed", "withdrawn"):
+            question = await store.save_question("c1", ALICE, f"q-{status}")
+            await store.save_answer("c1", question, f"a-{status}", status, [])
+
+        history = await store.history("c1")
+
+        assert [(turn["role"], turn["content"]) for turn in history] == [
+            ("human", "q-complete"),
+            ("ai", "a-complete"),
+            ("human", "q-stopped"),
+            ("ai", "a-stopped"),
+        ]
+
+    with_store(postgres_url, scenario)
+
+
+def test_an_answer_keeps_its_sources_and_withdrawn_text_is_dropped(postgres_url: str) -> None:
+    async def scenario(store: ChatStore, pool: asyncpg.Pool) -> None:
+        first = await store.save_question("c1", ALICE, "one")
+        await store.save_answer("c1", first, "answer", "complete", SOURCES)
+        second = await store.save_question("c1", ALICE, "two")
+        await store.save_answer("c1", second, "unsafe text", "withdrawn", SOURCES)
+
+        _, kept, _, dropped = await store.messages("c1")
+
+        assert (kept["content"], kept["sources"]) == ("answer", SOURCES)
+        assert (dropped["content"], dropped["sources"]) == ("", [])
+
+    with_store(postgres_url, scenario)
+
+
+def test_an_answer_for_a_deleted_chat_is_ignored(postgres_url: str) -> None:
+    async def scenario(store: ChatStore, pool: asyncpg.Pool) -> None:
+        question = await store.save_question("c1", ALICE, "q")
+        await pool.execute("DELETE FROM chats")
+
+        await store.save_answer("c1", question, "late", "complete", [])
+
+        assert await pool.fetchval("SELECT count(*) FROM messages") == 0
+
+    with_store(postgres_url, scenario)
+
+
+def test_signing_in_moves_that_browsers_guest_chats_to_the_user(postgres_url: str) -> None:
+    async def scenario(store: ChatStore, pool: asyncpg.Pool) -> None:
+        await store.save_question("c1", GUEST, "one")
+        await store.save_question("c2", GUEST, "two")
+        await store.save_question("c3", OTHER_GUEST, "not yours")
+
+        await store.claim_guest_chats("guest_1", "user_alice")
+
+        assert await store.owns("c1", ALICE) and await store.owns("c2", ALICE)
+        assert not await store.owns("c3", ALICE)
+        assert await pool.fetchval("SELECT expires_at FROM chats WHERE id = 'c1'") is None
+
+    with_store(postgres_url, scenario)
+
+
+def test_a_chat_is_taken_only_when_it_is_someone_elses(postgres_url: str) -> None:
+    async def scenario(store: ChatStore, pool: asyncpg.Pool) -> None:
+        await store.open_chat("c1", ALICE, "a")
+
+        assert await store.taken_by_other("c1", BOB)
+        assert not await store.taken_by_other("c1", ALICE)
+        assert not await store.taken_by_other("new", BOB)
+        await store.delete("c1")
+        assert not await store.owns("c1", ALICE)
+
+    with_store(postgres_url, scenario)

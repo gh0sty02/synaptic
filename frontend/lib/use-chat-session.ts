@@ -2,22 +2,25 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useAuth } from '@clerk/nextjs';
+import type { Source } from '@/lib/citations';
 
 const STORAGE_KEY = 'synaptic-session-id';
 
-export type StoredTurn = { role: string; content: string };
+export type StoredTurn = {
+  role: string;
+  content: string;
+  status: string;
+  sources: Source[];
+};
 
 type Restored = { forbidden: boolean; turns: StoredTurn[] };
 
 async function restore(id: string, signedIn: boolean): Promise<Restored> {
-  const path = `/api/sessions/${encodeURIComponent(id)}`;
-  if (signedIn) {
-    // Moves a chat started as a guest to the account that just signed in.
-    const claim = await fetch(`${path}/claim`, { method: 'POST' });
-    if (claim.status === 403) return { forbidden: true, turns: [] };
-  }
-  const response = await fetch(path);
-  if (response.status === 403) return { forbidden: true, turns: [] };
+  // Moves chats started as a guest to the account that just signed in.
+  if (signedIn) await fetch('/api/sessions/claim', { method: 'POST' });
+  const response = await fetch(`/api/sessions/${encodeURIComponent(id)}`);
+  // Not this caller's chat, or nothing was ever asked in it. Either way, start afresh.
+  if (response.status === 404) return { forbidden: true, turns: [] };
   if (!response.ok) return { forbidden: false, turns: [] };
   const body: { turns: StoredTurn[] } = await response.json();
   return { forbidden: false, turns: body.turns };

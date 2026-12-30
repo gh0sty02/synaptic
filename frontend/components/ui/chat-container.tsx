@@ -400,6 +400,8 @@ export const ChatContainer = () => {
         id: `saved-${i}`,
         role: turn.role === 'human' ? 'user' : 'assistant',
         content: turn.content,
+        withdrawn: turn.status === 'withdrawn',
+        citations: turn.sources?.length ? toCitations(turn.sources) : undefined,
       })),
     );
   }

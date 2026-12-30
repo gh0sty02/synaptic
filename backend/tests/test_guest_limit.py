@@ -9,7 +9,7 @@ from langgraph.checkpoint.base import empty_checkpoint
 import main
 from auth import optional_user_id, require_internal_key
 from memory.checkpointer import open_checkpointer
-from memory.short_term import ShortTermMemory, connect_redis
+from memory.short_term import GuestLimit, connect_redis
 
 CHAT_BODY = {"model": "test", "messages": [{"role": "user", "content": "hello"}]}
 
@@ -18,7 +18,7 @@ def test_a_guest_gets_two_questions_per_address(redis_url: str) -> None:
     async def scenario() -> None:
         client = connect_redis(redis_url)
         await client.flushdb()
-        memory = ShortTermMemory(client)
+        memory = GuestLimit(client)
 
         answers = [await memory.count_guest_question("1.2.3.4") for _ in range(3)]
 
@@ -30,14 +30,20 @@ def test_a_guest_gets_two_questions_per_address(redis_url: str) -> None:
     asyncio.run(scenario())
 
 
+class OwnChats:
+    async def taken_by_other(self, chat_id: str, caller: object) -> bool:
+        return False
+
+    async def save_question(self, chat_id: str, caller: object, question: str) -> int:
+        return 1
+
+
 class SpentManager:
     """Every guest has used both questions. Records the address it was asked about."""
 
     def __init__(self) -> None:
         self.addresses: list[str] = []
-
-    async def may_use_session(self, session_id: str, user_id: str | None) -> bool:
-        return True
+        self.chats = OwnChats()
 
     async def count_guest_question(self, address: str) -> bool:
         self.addresses.append(address)
@@ -52,7 +58,7 @@ def test_the_third_question_is_refused_before_memory_is_read(monkeypatch) -> Non
     monkeypatch.setattr(main, "memory_manager", manager)
 
     response = TestClient(main.app).post(
-        "/v1/chat/completions", json=CHAT_BODY, headers={"X-Client-IP": "1.2.3.4"}
+        "/v1/chat/completions", json=CHAT_BODY, headers={"X-Client-IP": "1.2.3.4", "X-Guest-Id": "guest_1"}
     )
 
     assert response.status_code == 429
@@ -78,7 +84,7 @@ def test_a_signed_in_user_is_not_counted(monkeypatch) -> None:
         ("post", "/v1/chat/completions"),
         ("get", "/sessions/s1"),
         ("delete", "/sessions/s1"),
-        ("post", "/sessions/s1/claim"),
+        ("post", "/sessions/claim"),
     ],
 )
 @pytest.mark.parametrize("headers", [{}, {"X-Internal-Key": "wrong"}])
