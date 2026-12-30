@@ -833,7 +833,7 @@ Carried forward from findings.md's alternatives-considered section, assessed bef
 ## D-021: Phase 3.2 — listable, resumable chat history
 
 - Date: 2026-08-19
-- Status: Proposed
+- Status: Superseded by D-047 on 2026-12-30.
 - Phase: Phase 3.2 (README Roadmap: "Conversation history — listable, resumable past sessions", previously "Not started")
 - Scope (proposed): `frontend/components/ui/chat-container.tsx`, `backend/main.py` (`GET /sessions/{id}` fix, new `GET /sessions`), `backend/memory/short_term.py`, `backend/memory/manager.py`
 - Evidence: Direct inspection of `short_term.py`, `manager.py`, `long_term.py`, `main.py`, `chat-container.tsx` in this session
@@ -1976,3 +1976,65 @@ Store the owner in the unused `session:{id}:meta` hash, and check it on every se
 - The checkpoints had no expiry. They now expire 24 hours after the session was last read or written, like the turns (decided 2026-12-28).
 - Refusals also carry the OpenAI error shape, `{"error": {"message": ...}}`, because the client in the chat route drops FastAPI's `detail`.
 - A guest question is counted when it is accepted, so a question whose answer then fails still counts.
+
+## D-047: Keep every chat in Postgres, give each one a URL, and remove Redis
+
+- Date: 2026-12-30.
+- Status: Accepted by the user on 2026-12-30. Not built.
+- Comprehension gate: questions passed on 2026-12-30.
+- Phase: Phase 3.2 - Conversation history
+- Scope (planned): `backend/db/`, `backend/memory/`, `backend/main.py`, `backend/settings.py`, `frontend/app/`, `frontend/components/ui/`, `frontend/lib/`, `docker-compose.yml`, `.env.example`.
+- Supersedes: D-021, and the Redis storage in D-046.
+- Rationale confidence: Current gaps verified in the code on 2026-12-30. Other projects were read as source, not run.
+
+### Context
+
+- Chats and their owner live only in Redis for 24 hours.
+- A turn is saved only after a complete, accepted answer, so Stop, a closed tab or an error loses the question too.
+- Saved turns have no sources.
+- The sidebar lists sample chats.
+- The Docker Redis uses `allkeys-lru`, so it can evict a chat's owner under memory pressure.
+- No code reads the LangGraph checkpoints back.
+
+### Decision
+
+- Tables `chats` and `messages` in Postgres hold every chat, for signed-in users and guests.
+- A chat belongs to a user ID, or to a guest ID kept in an `httpOnly` cookie. Guest chats expire after 24 hours.
+- The question is saved before the model is called. The answer is saved with a status: complete, stopped, failed or withdrawn. Withdrawn text is not stored.
+- Each answer keeps a copy of its sources.
+- A stopped answer gets the output safety check before it is saved, and is stored as withdrawn if it fails.
+- The model gets recent complete and stopped exchanges that fit its limit, never failed or withdrawn ones, so a follow-up to a stopped answer works.
+- Every chat opens at `/chat/<id>`, only for its owner. A missing chat and someone else's chat look the same.
+- Signing in changes the owner of that browser's guest chats to the user.
+- The sidebar lists the caller's real chats and can delete them.
+- The guest question limit is counted in Postgres, per client address.
+- Redis and the LangGraph checkpointer are removed.
+
+### Alternatives Considered
+
+- Guest chats in browser storage only. Rejected: it needs its own save, restore and import code, and the server cannot trust what it imports.
+- Keeping Redis as a cache of recent turns. Rejected: two copies can disagree, and reading Postgres is fast next to a model call.
+- Message branching. Not done now.
+
+### Accepted Tradeoffs
+
+- Signed-in chat text is kept until the user deletes it.
+- Nobody can chat while Postgres is down.
+- Running more than one backend process with shared or resumable streams would need a shared cache again.
+- Chats that exist only in Redis today are not migrated.
+
+## D-048: Remember short facts about the user instead of one summary per chat
+
+- Date: 2026-12-30.
+- Status: Accepted in outline, to be designed after D-047. Not built.
+- Phase: Phase 5 - memory depth
+
+### Context
+
+- Summaries are written only by `DELETE /sessions/{id}`, which the chat window never calls, so past chats have no effect on answers.
+
+### Decision
+
+- Extract short facts about a signed-in user in the background, and let the user view, edit and delete them.
+- Each fact records the chat it came from, and deleting a chat deletes its facts.
+
