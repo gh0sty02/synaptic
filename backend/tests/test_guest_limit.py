@@ -84,7 +84,7 @@ def test_a_signed_in_user_is_not_counted(monkeypatch) -> None:
         ("post", "/v1/chat/completions"),
         ("get", "/sessions/s1"),
         ("delete", "/sessions/s1"),
-        ("post", "/sessions/claim"),
+        ("get", "/chats"),
     ],
 )
 @pytest.mark.parametrize("headers", [{}, {"X-Internal-Key": "wrong"}])

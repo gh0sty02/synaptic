@@ -21,11 +21,11 @@ Historical phase prose does not override present code.
 
 ### Phase 3.2: chats in Postgres, chat URLs, no Redis (D-047)
 
-Status: design accepted and comprehension questions passed on 2026-12-30. On `feat/chat-history`, chats are saved in Postgres and the request path below is implemented except for the chat URL. `ChatStore` holds chats and messages, the question is saved before the model runs, each answer is saved as complete, stopped, failed or withdrawn, history for the model is read from Postgres, `frontend/proxy.ts` sets the guest cookie, signing in moves guest chats, and expired guest chats are deleted hourly. Redis now holds only the guest question count and the LangGraph checkpoints. `add_chats.sql` ran on the local database on 2026-12-30. A greeting was checked end to end as a guest in a browser. Not yet checked with a real model or a signed-in account. Still to do: move the guest limit, remove Redis and the checkpointer, `/chat/<id>`, and the real sidebar with delete. `POST /sessions/claim` replaced `POST /sessions/{id}/claim`, and a missing or foreign chat now returns 404 on the session endpoints.
+Status: built on `feat/chat-history` except for removing Redis. `ChatStore` holds chats and messages, the question is saved before the model runs, and each answer is saved as complete, stopped, failed or withdrawn. The pages are server rendered: `frontend/app/(shell)/layout.tsx` fetches the user and the chat list, `app/(shell)/chat/[id]/page.tsx` fetches the messages and answers a missing or foreign chat with 404, and the browser only refetches the list after a send or a delete. `frontend/proxy.ts` sets the guest cookie, and any signed-in request moves that browser's guest chats to the account (`main.py:current_caller`), which replaced the claim endpoint. Expired guest chats are deleted hourly. Redis now holds only the guest question count and the LangGraph checkpoints. `add_chats.sql` ran on the local database on 2026-12-30. Checked in a browser as a guest with greetings: URL, sidebar, switching, reload, Back and Forward, delete, not found and phone width. Not yet checked with a signed-in account after the server rendering change.
 
 ```mermaid
 flowchart TD
-    B["browser; /chat/{id} still planned"] --> N["Next.js: Clerk token, or guest cookie"]
+    B["/chat/{id}, rendered on the server"] --> N["Next.js: Clerk token, or guest cookie"]
     N --> A["FastAPI: who is calling"]
     A --> O{"owner of chat in Postgres"}
     O -- "someone else" --> X["Chat not found"]

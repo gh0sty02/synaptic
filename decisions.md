@@ -2023,6 +2023,13 @@ Store the owner in the unused `session:{id}:meta` hash, and check it on every se
 - Running more than one backend process with shared or resumable streams would need a shared cache again.
 - Chats that exist only in Redis today are not migrated.
 
+As built, 2026-12-30:
+
+- The user asked for server rendering: the user, the chat list and a chat's messages are fetched on the Next.js server.
+- Claiming guest chats moved into FastAPI, because a server rendered page cannot wait for the browser to claim them.
+- "Regenerate" replaces the last exchange instead of adding a second copy.
+
+
 ## D-048: Remember short facts about the user instead of one summary per chat
 
 - Date: 2026-12-30.

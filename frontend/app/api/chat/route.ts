@@ -16,12 +16,13 @@ const client = new OpenAI({
 type ChatRequestBody = {
   messages: { role: 'user' | 'assistant'; content: string }[];
   session_id: string;
+  regenerate?: boolean;
 };
 
 export async function POST(request: Request) {
-  const { messages, session_id }: ChatRequestBody = await request.json();
+  const { messages, session_id, regenerate }: ChatRequestBody = await request.json();
 
-  const headers = await backendHeaders(request);
+  const headers = await backendHeaders();
 
   let upstream;
   try {
@@ -30,8 +31,8 @@ export async function POST(request: Request) {
         model: 'synaptic',
         messages,
         stream: true,
-        // Spread keeps session_id past the SDK's strict body typing
-        ...{ session_id },
+        // Spread keeps our own fields past the SDK's strict body typing
+        ...{ session_id, regenerate },
       },
       { signal: request.signal, headers },
     );

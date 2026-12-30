@@ -7,6 +7,7 @@ from typing import Any
 import asyncpg
 
 TITLE_LENGTH = 80
+LISTED_CHATS = 100
 HISTORY_MESSAGES = 60  # 30 exchanges; the token budget trims further
 
 
@@ -78,6 +79,43 @@ class ChatStore:
             chat_id,
             caller.user_id,
             caller.guest_id,
+        )
+
+    async def list_chats(self, caller: Caller) -> list[dict[str, Any]]:
+        """The caller's chats, most recently used first."""
+        rows = await self._pool.fetch(
+            """
+            SELECT id, title, updated_at FROM chats
+            WHERE user_id IS NOT DISTINCT FROM $1
+              AND guest_id IS NOT DISTINCT FROM $2
+              AND (expires_at IS NULL OR expires_at > now())
+            ORDER BY updated_at DESC LIMIT $3
+            """,
+            caller.user_id,
+            caller.guest_id,
+            LISTED_CHATS,
+        )
+        return [dict(row) for row in rows]
+
+    async def drop_last_exchange(self, chat_id: str, question: str) -> None:
+        """Before regenerating: remove the last question and its answer, if it is this one.
+
+        Check ownership before calling.
+        """
+        await self._pool.execute(
+            """
+            DELETE FROM messages
+            WHERE chat_id = $1 AND id >= (
+                SELECT id FROM (
+                    SELECT id, content FROM messages
+                    WHERE chat_id = $1 AND role = 'human'
+                    ORDER BY id DESC LIMIT 1
+                ) AS last_question
+                WHERE content = $2
+            )
+            """,
+            chat_id,
+            question,
         )
 
     async def delete(self, chat_id: str) -> None:

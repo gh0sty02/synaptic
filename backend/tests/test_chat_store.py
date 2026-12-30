@@ -210,3 +210,36 @@ def test_a_chat_is_taken_only_when_it_is_someone_elses(postgres_url: str) -> Non
         assert not await store.owns("c1", ALICE)
 
     with_store(postgres_url, scenario)
+
+
+def test_the_chat_list_is_the_callers_own_newest_first(postgres_url: str) -> None:
+    async def scenario(store: ChatStore, pool: asyncpg.Pool) -> None:
+        await store.save_question("old", ALICE, "first question")
+        await store.save_question("new", ALICE, "second question")
+        await store.save_question("bobs", BOB, "not yours")
+        await store.save_question("old", ALICE, "back to the first chat")
+
+        chats = await store.list_chats(ALICE)
+
+        assert [(c["id"], c["title"]) for c in chats] == [
+            ("old", "first question"),
+            ("new", "second question"),
+        ]
+        assert chats[0]["updated_at"] >= chats[1]["updated_at"]
+        assert await store.list_chats(GUEST) == []
+
+    with_store(postgres_url, scenario)
+
+
+def test_regenerating_replaces_the_last_exchange(postgres_url: str) -> None:
+    async def scenario(store: ChatStore, pool: asyncpg.Pool) -> None:
+        for question in ("one", "two"):
+            saved = await store.save_question("c1", ALICE, question)
+            await store.save_answer("c1", saved, f"answer {question}", "complete", [])
+
+        await store.drop_last_exchange("c1", "two")
+        await store.drop_last_exchange("c1", "a question that is not the last one")
+
+        assert [m["content"] for m in await store.messages("c1")] == ["one", "answer one"]
+
+    with_store(postgres_url, scenario)

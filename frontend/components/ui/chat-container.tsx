@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useAuth } from '@clerk/nextjs';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Brain,
   ChevronDown,
@@ -19,11 +21,9 @@ import { Button } from './button';
 import { ThemeToggle } from './theme-toggle';
 import { WarningBanner } from './warning-banner';
 import { CitationList } from './citations';
-import { AppShell } from './app-shell';
 import { useSidebar } from './app-sidebar';
 import { toCitations, type Citation, type Source } from '@/lib/citations';
-import { useChatSession, type StoredTurn } from '@/lib/use-chat-session';
-import type { MockConversation } from '@/lib/mock';
+import { notifyChatsChanged, type StoredTurn } from '@/lib/chats';
 import { cn } from '@/lib/utils';
 
 type Message = {
@@ -375,36 +375,46 @@ function EmptyState({ onPrompt }: { onPrompt: (prompt: string) => void }) {
   );
 }
 
-export const ChatContainer = () => {
+function savedMessages(turns: StoredTurn[]): Message[] {
+  return turns.map((turn, i) => ({
+    id: `saved-${i}`,
+    role: turn.role === 'human' ? 'user' : 'assistant',
+    content: turn.content,
+    withdrawn: turn.status === 'withdrawn',
+    citations: turn.sources?.length ? toCitations(turn.sources) : undefined,
+  }));
+}
+
+export const ChatContainer = ({
+  chatId,
+  initialTurns = [],
+}: {
+  /** Absent for a new chat, which gets its ID with the first question. */
+  chatId?: string;
+  initialTurns?: StoredTurn[];
+}) => {
   const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState(() => savedMessages(initialTurns));
+  const idRef = useRef(chatId);
+  const { isSignedIn } = useAuth();
   const [isStreaming, setIsStreaming] = useState(false);
-  const [activeConversationId, setActiveConversationId] = useState<
-    string | null
-  >(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const stoppedRef = useRef(false);
   const nearBottomRef = useRef(true);
-  const { setOpen } = useSidebar();
-  const { sessionId, newSession, isSignedIn, isReady } = useChatSession(
-    showSavedTurns,
-  );
+  const { setOpen, startNewChat } = useSidebar();
+  // The first question renames "/" to /chat/<id> without leaving the page, so
+  // Back can bring this window up under another chat's address. Load that one.
+  const router = useRouter();
+  const pathname = usePathname();
+  useEffect(() => {
+    const inUrl = /^\/chat\/([^/]+)/.exec(pathname)?.[1];
+    if (inUrl && inUrl !== idRef.current) router.replace(pathname);
+  }, [pathname, router]);
 
-  function showSavedTurns(turns: StoredTurn[]) {
-    setActiveConversationId(null);
-    setMessages(
-      turns.map((turn, i) => ({
-        id: `saved-${i}`,
-        role: turn.role === 'human' ? 'user' : 'assistant',
-        content: turn.content,
-        withdrawn: turn.status === 'withdrawn',
-        citations: turn.sources?.length ? toCitations(turn.sources) : undefined,
-      })),
-    );
-  }
+  // Leaving the chat stops its answer, which the server then saves as stopped.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
     const ta = textareaRef.current;
@@ -429,39 +439,17 @@ export const ChatContainer = () => {
   }, []);
 
   function stop() {
-    stoppedRef.current = true;
     abortRef.current?.abort();
   }
 
-  function startNewChat() {
-    stop();
-    setInput('');
-    setMessages([]);
-    setActiveConversationId(null);
-    newSession();
-    nearBottomRef.current = true;
-  }
-
-  function loadConversation(conversation: MockConversation) {
-    stop();
-    setActiveConversationId(conversation.id);
-    newSession();
-    nearBottomRef.current = true;
-
-    setMessages(
-      conversation.messages.map((m, i) => ({
-        id: `${conversation.id}-${i}`,
-        role: m.role,
-        content: m.content,
-        withdrawn: m.withdrawn,
-      })),
-    );
-  }
-
-  async function runCompletion(history: Message[], assistantId: string) {
+  async function runCompletion(
+    history: Message[],
+    assistantId: string,
+    regenerate = false,
+  ) {
+    const sentTo = (idRef.current ??= crypto.randomUUID());
     const controller = new AbortController();
     abortRef.current = controller;
-    stoppedRef.current = false;
 
     try {
       const response = await fetch('/api/chat', {
@@ -469,7 +457,8 @@ export const ChatContainer = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           messages: history.map((m) => ({ role: m.role, content: m.content })),
-          session_id: sessionId.current,
+          session_id: sentTo,
+          regenerate,
         }),
         signal: controller.signal,
       });
@@ -493,6 +482,12 @@ export const ChatContainer = () => {
         }
         throw new Error(body.error ?? `Status ${response.status}`);
       }
+
+      // The question is saved by now, so the chat has an address and a sidebar entry.
+      if (!controller.signal.aborted) {
+        window.history.replaceState(null, '', `/chat/${sentTo}`);
+      }
+      notifyChatsChanged();
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -537,7 +532,8 @@ export const ChatContainer = () => {
       applyLine(pending);
 
     } catch (err) {
-      if (stoppedRef.current) return;
+      // Stopped by the user, or the chat was left.
+      if (controller.signal.aborted) return;
 
       const detail =
         err instanceof Error && err.message
@@ -555,12 +551,13 @@ export const ChatContainer = () => {
         abortRef.current = null;
       }
       setIsStreaming(false);
+      notifyChatsChanged();
     }
   }
 
   async function send(prompt?: string) {
     const text = prompt ?? input;
-    if (!text.trim() || isStreaming || !isReady) return;
+    if (!text.trim() || isStreaming) return;
 
     const userMessage: Message = {
       id: crypto.randomUUID(),
@@ -571,7 +568,6 @@ export const ChatContainer = () => {
     const history = [...messages, userMessage];
 
     setInput('');
-    setActiveConversationId((id) => (id === null ? null : 'current'));
     nearBottomRef.current = true;
     setMessages([...history, { id: assistantId, role: 'assistant', content: '' }]);
     setIsStreaming(true);
@@ -598,7 +594,7 @@ export const ChatContainer = () => {
     setMessages([...history, { id: assistantId, role: 'assistant', content: '' }]);
     setIsStreaming(true);
 
-    await runCompletion(history, assistantId);
+    await runCompletion(history, assistantId, true);
   }
 
   const isEmpty = messages.length === 0;
@@ -614,14 +610,7 @@ export const ChatContainer = () => {
     : 'New chat';
 
   return (
-    <AppShell
-      sidebar={{
-        currentTitle,
-        activeId: activeConversationId,
-        onNewChat: startNewChat,
-        onSelectConversation: loadConversation,
-      }}
-    >
+    <>
       {/* Header */}
       <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-4">
         <div className="flex min-w-0 items-center gap-1">
@@ -723,7 +712,7 @@ export const ChatContainer = () => {
               ) : (
                 <Button
                   onClick={() => void send()}
-                  disabled={!input.trim() || !isReady}
+                  disabled={!input.trim()}
                   size="icon-sm"
                   className="rounded-full"
                   aria-label="Send message"
@@ -738,6 +727,6 @@ export const ChatContainer = () => {
           </p>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 };

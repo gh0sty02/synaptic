@@ -88,18 +88,16 @@ def test_the_owner_can_delete_their_chat(client: TestClient) -> None:
     assert client.get("/sessions/owned").status_code == 404
 
 
-def test_signing_in_moves_the_guest_chat_to_the_user(client: TestClient) -> None:
+@pytest.mark.parametrize("path", ["/sessions/visit", "/chats"])
+def test_any_signed_in_request_moves_that_browsers_guest_chats(client, path) -> None:
     sign_in_as("user_b")
 
-    assert client.post("/sessions/claim", headers=GUEST).status_code == 204
+    response = client.get(path, headers=GUEST)
 
-    assert client.get("/sessions/visit", headers=GUEST).status_code == 200
+    assert response.status_code == 200
+    assert "asked as a guest" in response.text
     sign_in_as("user_a")
-    assert client.get("/sessions/visit", headers=GUEST).status_code == 404
-
-
-def test_a_guest_cannot_claim(client: TestClient) -> None:
-    assert client.post("/sessions/claim", headers=GUEST).status_code == 401
+    assert client.get("/sessions/visit").status_code == 404
 
 
 def test_a_caller_with_no_identity_is_refused(client: TestClient) -> None:
@@ -110,3 +108,10 @@ def test_an_unverified_token_cannot_read_a_chat(client: TestClient) -> None:
     response = client.get("/sessions/owned", headers={"Authorization": "Bearer dummy"})
 
     assert response.status_code == 401
+
+
+def test_the_chat_list_holds_only_the_callers_chats(client: TestClient) -> None:
+    assert [chat["id"] for chat in client.get("/chats", headers=GUEST).json()["chats"]] == ["visit"]
+
+    sign_in_as("user_a")
+    assert [chat["title"] for chat in client.get("/chats").json()["chats"]] == ["about alpha"]

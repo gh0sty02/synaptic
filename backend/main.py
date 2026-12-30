@@ -26,7 +26,6 @@ from agents.state import SynapticState
 from auth import (
     build_token_verifier,
     identify_caller,
-    optional_user_id,
     require_admin,
     require_internal_key,
 )
@@ -233,6 +232,7 @@ class ChatCompletionRequest(BaseModel):
     stream: bool = True
     session_id: str | None = None
     use_hyde: bool = False
+    regenerate: bool = False  # the last question is being asked again
 
 
 class IngestRequest(BaseModel):
@@ -260,6 +260,16 @@ app.add_middleware(
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+async def current_caller(
+    caller: Annotated[Caller, Depends(identify_caller)],
+    x_guest_id: str | None = Header(default=None),
+) -> Caller:
+    """Who is asking. A signed-in user takes over this browser's guest chats first."""
+    if caller.user_id and x_guest_id:
+        await mem_module.memory_manager.chats.claim_guest_chats(x_guest_id, caller.user_id)
+    return caller
 
 
 async def require_own_chat(chat_id: str, caller: Caller) -> None:
@@ -294,26 +304,20 @@ async def require_guest_question_left(manager: MemoryManager, address: str) -> N
         )
 
 
+@app.get("/chats", dependencies=FRONTEND_ONLY)
+async def list_chats(caller: Annotated[Caller, Depends(current_caller)]):
+    return {"chats": await mem_module.memory_manager.chats.list_chats(caller)}
+
+
 @app.delete("/sessions/{session_id}", status_code=204, dependencies=FRONTEND_ONLY)
-async def delete_session(session_id: str, caller: Annotated[Caller, Depends(identify_caller)]):
+async def delete_session(session_id: str, caller: Annotated[Caller, Depends(current_caller)]):
     await require_own_chat(session_id, caller)
     await mem_module.memory_manager.chats.delete(session_id)
     await mem_module.memory_manager.ltm.delete_by_session(session_id)
 
 
-@app.post("/sessions/claim", status_code=204, dependencies=FRONTEND_ONLY)
-async def claim_guest_chats(
-    user_id: str | None = Depends(optional_user_id),
-    x_guest_id: str | None = Header(default=None),
-):
-    if user_id is None:
-        raise HTTPException(status_code=401, detail="Sign in to keep this chat")
-    if x_guest_id:
-        await mem_module.memory_manager.chats.claim_guest_chats(x_guest_id, user_id)
-
-
 @app.get("/sessions/{session_id}", dependencies=FRONTEND_ONLY)
-async def get_session(session_id: str, caller: Annotated[Caller, Depends(identify_caller)]):
+async def get_session(session_id: str, caller: Annotated[Caller, Depends(current_caller)]):
     await require_own_chat(session_id, caller)
     turns = await mem_module.memory_manager.chats.messages(session_id)
     return {"session_id": session_id, "turns": turns, "turn_count": len(turns)}
@@ -349,7 +353,7 @@ async def ingest(request: IngestRequest):
 async def chat_completions(
     request: ChatCompletionRequest,
     http_request: Request,
-    caller: Annotated[Caller, Depends(identify_caller)],
+    caller: Annotated[Caller, Depends(current_caller)],
 ):
     query = extract_query_from_messages(request.messages)
     session_id = request.session_id or str(uuid.uuid4())
@@ -360,6 +364,8 @@ async def chat_completions(
         raise another_account
     if user_id is None:
         await require_guest_question_left(memory_manager, client_address(http_request))
+    if request.regenerate:
+        await memory_manager.chats.drop_last_exchange(session_id, query)
     # Saved before the model runs, so Stop or an error cannot lose it.
     question_id = await memory_manager.chats.save_question(session_id, caller, query)
     if question_id is None:
