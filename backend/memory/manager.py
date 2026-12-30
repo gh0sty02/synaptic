@@ -6,8 +6,8 @@ import tiktoken
 from context.engineer import AGENT_BUDGET
 
 from .chat_store import ChatStore
+from .guest_limit import GuestLimit
 from .long_term import LongTermMemory
-from .short_term import GuestLimit
 
 ENCODING = tiktoken.get_encoding("cl100k_base")
 # Soft limit; oldest turns are dropped first. It must fit the smallest per-agent

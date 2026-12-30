@@ -21,7 +21,7 @@ from pydantic import BaseModel
 import agents.nodes.memory_node as mem_module
 import agents.nodes.orchestrator as orch_module
 import agents.nodes.rag_agent as rag_agent_module
-from agents.graph import REDIS_URL, graph_builder
+from agents.graph import graph_builder
 from agents.state import SynapticState
 from auth import (
     build_token_verifier,
@@ -46,10 +46,9 @@ from ingestion.stackoverflow_data_builder import (
 )
 from ingestion.stackoverflow_loader import CONN_STR, EMBEDDING_MODEL, IngestionPipeline
 from memory.chat_store import Caller, ChatStore
-from memory.checkpointer import open_checkpointer
+from memory.guest_limit import GuestLimit
 from memory.long_term import LongTermMemory
 from memory.manager import MemoryManager
-from memory.short_term import GuestLimit, connect_redis
 from retrieval import reranker
 from settings import get_settings
 
@@ -148,12 +147,13 @@ async def save_stopped_answer(
     )
 
 
-async def delete_expired_chats(chats: ChatStore) -> None:
+async def delete_expired_guest_data(chats: ChatStore, guest_limit: GuestLimit) -> None:
     while True:
         try:
             await chats.delete_expired()
+            await guest_limit.delete_expired()
         except Exception:
-            logger.exception("Could not delete expired guest chats")
+            logger.exception("Could not delete expired guest data")
         await asyncio.sleep(EXPIRY_SWEEP_SECONDS)
 
 
@@ -177,7 +177,6 @@ async def lifespan(application: FastAPI):
     app.state.internal_api_key = get_settings().internal_api_key
     app.state.admin_user_ids = get_settings().admin_user_ids
 
-    redis_client = connect_redis(REDIS_URL)
     db_url = CONN_STR
     db_pool = await asyncpg.create_pool(db_url)
 
@@ -193,20 +192,18 @@ async def lifespan(application: FastAPI):
         return await loop.run_in_executor(None, _embeddings.embed_query, text)
 
     chats = ChatStore(db_pool)
-    manager = MemoryManager(chats, GuestLimit(redis_client), LongTermMemory(db_pool, embed_fn))
+    guest_limit = GuestLimit(db_pool)
+    manager = MemoryManager(chats, guest_limit, LongTermMemory(db_pool, embed_fn))
     memory_manager = manager
     orch_module.memory_manager = manager
     mem_module.memory_manager = manager
 
-    async with open_checkpointer(REDIS_URL) as checkpointer:
-        await checkpointer.asetup()
-        app_graph = graph_builder.compile(checkpointer=checkpointer)
-        sweep = asyncio.create_task(delete_expired_chats(chats))
-        yield
-        sweep.cancel()
-        await asyncio.gather(*_pending_saves)
+    app_graph = graph_builder.compile()
+    sweep = asyncio.create_task(delete_expired_guest_data(chats, guest_limit))
+    yield
+    sweep.cancel()
+    await asyncio.gather(*_pending_saves)
 
-    await redis_client.aclose()
     await db_pool.close()
     get_client().flush()
 
@@ -401,10 +398,7 @@ async def chat_completions(
         "condensed_query": "",
         "use_hyde": request.use_hyde,
     }
-    config = {
-        "configurable": {"thread_id": session_id},
-        "callbacks": [langfuse_handler],
-    }
+    config = {"callbacks": [langfuse_handler]}
 
     async def generate():
         start = time.monotonic()

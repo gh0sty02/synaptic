@@ -1,33 +1,12 @@
-import asyncio
 from types import SimpleNamespace
 
 import pytest
-import redis as sync_redis
 from fastapi.testclient import TestClient
-from langgraph.checkpoint.base import empty_checkpoint
 
 import main
 from auth import optional_user_id, require_internal_key
-from memory.checkpointer import open_checkpointer
-from memory.short_term import GuestLimit, connect_redis
 
 CHAT_BODY = {"model": "test", "messages": [{"role": "user", "content": "hello"}]}
-
-
-def test_a_guest_gets_two_questions_per_address(redis_url: str) -> None:
-    async def scenario() -> None:
-        client = connect_redis(redis_url)
-        await client.flushdb()
-        memory = GuestLimit(client)
-
-        answers = [await memory.count_guest_question("1.2.3.4") for _ in range(3)]
-
-        assert answers == [True, True, False]
-        assert await memory.count_guest_question("5.6.7.8")
-        assert 0 < await client.ttl("guest:1.2.3.4:questions") <= 86400
-        await client.aclose()
-
-    asyncio.run(scenario())
 
 
 class OwnChats:
@@ -116,21 +95,3 @@ def test_the_shared_key_check(configured, monkeypatch) -> None:
         return
     with pytest.raises(main.HTTPException):
         require_internal_key(request, x_internal_key="the-key")
-
-
-def test_every_checkpoint_key_expires(redis_url: str) -> None:
-    client = sync_redis.Redis.from_url(redis_url, decode_responses=True)
-    client.flushdb()
-
-    async def scenario() -> None:
-        async with open_checkpointer(redis_url) as saver:
-            await saver.asetup()
-            config = {"configurable": {"thread_id": "s1", "checkpoint_ns": ""}}
-            saved = await saver.aput(config, empty_checkpoint(), {}, {})
-            await saver.aput_writes(saved, [("channel", "value")], "task")
-
-    asyncio.run(scenario())
-
-    keys = [key for key in client.scan_iter("*") if ":s1:" in key]
-    assert keys
-    assert {key: client.ttl(key) for key in keys if client.ttl(key) <= 0} == {}

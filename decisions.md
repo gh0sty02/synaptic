@@ -2029,6 +2029,12 @@ As built, 2026-12-30:
 - Claiming guest chats moved into FastAPI, because a server rendered page cannot wait for the browser to claim them.
 - "Regenerate" replaces the last exchange instead of adding a second copy.
 
+### As built, 2026-12-30: Redis removal
+
+- The guest count is one upsert on `guest_questions`, so questions sent at once are all counted.
+- The graph is compiled without a checkpointer.
+- The one-time ownerless-session cleanup script and the Redis tests are deleted.
+- CI runs a Postgres service and passes `TEST_DATABASE_URL`.
 
 ## D-048: Remember short facts about the user instead of one summary per chat
 

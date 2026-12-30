@@ -126,3 +126,10 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 
 CREATE INDEX IF NOT EXISTS messages_chat_idx ON messages (chat_id, id);
+
+-- One row per client address: how many free questions a guest has used in this window.
+CREATE TABLE IF NOT EXISTS guest_questions (
+    address       TEXT PRIMARY KEY,
+    window_start  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    asked         INTEGER NOT NULL
+);

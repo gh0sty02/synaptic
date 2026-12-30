@@ -1,5 +1,3 @@
-import os
-
 from langgraph.graph import END, StateGraph
 
 from .nodes.blocked_node import blocked_node
@@ -9,8 +7,6 @@ from .nodes.orchestrator import orchestrator_node
 from .nodes.rag_agent import rag_agent
 from .nodes.triage import triage_node
 from .state import SynapticState
-
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
 
 
 def route_after_guardrail(state: SynapticState) -> str:
@@ -71,5 +67,5 @@ graph.add_edge("memory_agent", "rag_agent")
 graph.add_edge("orchestrator", END)
 
 # ── Compile ───────────────────────────────────────────────────────────────────
-# graph_builder is compiled in main.py lifespan with AsyncRedisSaver
+# graph_builder is compiled in the main.py lifespan
 graph_builder = graph
