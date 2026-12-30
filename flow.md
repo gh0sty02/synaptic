@@ -21,7 +21,7 @@ Historical phase prose does not override present code.
 
 ### Phase 3.2: chats in Postgres, chat URLs, no Redis (D-047)
 
-Status: design accepted on 2026-12-30, not built. The comprehension questions passed on 2026-12-30.
+Status: design accepted and comprehension questions passed on 2026-12-30. On `feat/chat-history`, step 1 is built: `backend/db/migrations/add_chats.sql` and `backend/memory/chat_store.py:ChatStore` (`open_chat`, `owns`, `delete_expired`). Nothing calls them yet, and the migration has not run on the live database. The request path below is still planned.
 
 ```mermaid
 flowchart TD
