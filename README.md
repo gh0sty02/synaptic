@@ -1,6 +1,6 @@
 # Synaptic
 
-A local-first, multi-agent RAG assistant with memory engineering and observability, built on FastAPI, LangGraph, pgvector, and Redis.
+A local-first, multi-agent RAG assistant with memory engineering and observability, built on FastAPI, LangGraph, and pgvector.
 
 Also a hands-on learning project: an excuse to get industry-depth, hands-on experience with the tools real AI engineering teams use — LangChain, LangGraph, hybrid retrieval, context engineering, evals, and tracing — while shipping something a user could actually query.
 
@@ -24,7 +24,7 @@ Guardrail (input heuristic + LLM classifier, fail-closed)
     │
     ▼
 Triage Agent  ──► RAG Agent ──► query condensation → HyDE (optional) → hybrid search (dense + BM25) → rerank → generate
-                └──► Memory Agent ──► Redis (short-term) + pgvector (long-term summaries)
+                └──► Memory Agent ──► Postgres chat history (short-term) + pgvector (long-term summaries)
                 └──► Orchestrator (multi-intent: condenses query against history, then retrieves)
     │
     ▼
@@ -49,7 +49,7 @@ All agents call the same model through one OpenAI-compatible endpoint (`LLM_MODE
 | Layer               | Technology                                                                     |
 | ------------------- | ------------------------------------------------------------------------------- |
 | Backend             | FastAPI (Python 3.11+), async SSE streaming, OpenAI-compatible `/v1/chat/completions` |
-| Agent orchestration | LangGraph (stateful graph, Redis checkpointing via `AsyncRedisSaver`)          |
+| Agent orchestration | LangGraph (stateful graph, typed state)          |
 | LLM                 | Any OpenAI-compatible endpoint (local model server) — one model, prompt-differentiated agents |
 | Embeddings          | nomic-embed-text-v1.5 via `langchain-huggingface` (local)                      |
 | Vector DB           | pgvector on PostgreSQL (HNSW index, cosine similarity)                         |
@@ -59,7 +59,7 @@ All agents call the same model through one OpenAI-compatible endpoint (`LLM_MODE
 | Query expansion     | HyDE — hypothetical document embedding (`retrieval/hyde.py`), gated by `use_hyde` |
 | Reranker            | Optional hosted Cohere Rerank 5 Fast through OpenRouter, with Alibaba-NLP/gte-reranker-modernbert-base (sentence-transformers) as the local fallback |
 | Context engineering | Per-agent token budgets + LLMLingua compression on overflow (`context/engineer.py`, `context/optimiser.py`) |
-| Short-term memory   | Redis (sliding window, ~10 turns, 24h TTL)                                     |
+| Short-term memory   | Postgres chat history, trimmed to the token budget                                     |
 | Long-term memory    | pgvector (session summaries, linear relevance decay)                           |
 | Evals               | RAGAS — faithfulness, answer relevancy, context precision/recall, answer correctness (reference-based) |
 | Observability       | Langfuse (LangChain `CallbackHandler`, per-node `@observe` spans)              |
@@ -137,7 +137,7 @@ LANGFUSE_BASE_URL=https://cloud.langfuse.com
 docker-compose up -d
 ```
 
-Starts: PostgreSQL + pgvector, Redis.
+Starts: PostgreSQL + pgvector.
 
 ### 4. Run database migrations
 
@@ -223,7 +223,7 @@ synaptic/
 │   ├── chain/                    # RAG chain (condensation → HyDE → retrieve → generate)
 │   ├── context/                  # Per-agent token budgets + LLMLingua compression
 │   ├── guardrails/                # Input heuristics + LLM classifier, output streaming check
-│   ├── memory/                   # Short-term (Redis) + long-term (pgvector)
+│   ├── memory/                   # Chat history (Postgres) + long-term (pgvector)
 │   ├── retrieval/                # Dense, BM25 sparse, hybrid fusion, cross-encoder reranker, HyDE
 │   ├── ingestion/                # Kaggle + StackExchange adapters, shared dataset builder
 │   ├── evals/                    # RAGAS eval runner, guardrail eval runner
@@ -246,7 +246,7 @@ synaptic/
 | 2     | LangGraph multi-agent graph + memory engineering                   | Done                        |
 | 3     | Context engineering, hybrid search, HyDE, RAGAS evals              | Core done — Langfuse budget-decision logging shipped; reference-based RAGAS metrics (`AnswerCorrectness`) shipped in `ragas_runner.py`'s default metric set |
 | 3.1   | Answer-grounded Stack Overflow dataset (Kaggle + StackExchange)    | Mostly done — `ragas_runner.py` reference metrics remain |
-| 3.2   | Conversation history — listable, resumable past sessions           | Not started on the backend. Frontend UI shell exists (sidebar, session list) but reads mock data from `frontend/lib/mock.ts`. The one real backend piece is `GET /sessions/{id}`, which returns the turns of a session. Real design in progress — needs a client-persisted session ID (currently regenerated on every page load) and a decision on session ownership given no auth exists yet. |
+| 3.2   | Conversation history — listable, resumable past sessions           | Built. Every chat and message is saved in Postgres for users and guests, each chat has its own URL, the sidebar lists real chats, and guest chats move to the account at sign-in. |
 | 3.5   | Sparse retrieval: Postgres full-text search, replacing in-memory BM25 | Done, then replaced by Phase 3.6 |
 | 3.6   | Real BM25 scoring via `pg_search`, replacing `tsvector`            | Done |
 | 4     | Guardrail classifier — input injection/jailbreak/off-topic + output streaming check | Done — input heuristic + LLM classifier ahead of triage (fail-closed on classifier error), windowed output check during streaming |

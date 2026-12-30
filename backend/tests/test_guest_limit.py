@@ -1,33 +1,20 @@
-import asyncio
 from types import SimpleNamespace
 
 import pytest
-import redis as sync_redis
 from fastapi.testclient import TestClient
-from langgraph.checkpoint.base import empty_checkpoint
 
 import main
 from auth import optional_user_id, require_internal_key
-from memory.checkpointer import open_checkpointer
-from memory.short_term import ShortTermMemory, connect_redis
 
 CHAT_BODY = {"model": "test", "messages": [{"role": "user", "content": "hello"}]}
 
 
-def test_a_guest_gets_two_questions_per_address(redis_url: str) -> None:
-    async def scenario() -> None:
-        client = connect_redis(redis_url)
-        await client.flushdb()
-        memory = ShortTermMemory(client)
+class OwnChats:
+    async def taken_by_other(self, chat_id: str, caller: object) -> bool:
+        return False
 
-        answers = [await memory.count_guest_question("1.2.3.4") for _ in range(3)]
-
-        assert answers == [True, True, False]
-        assert await memory.count_guest_question("5.6.7.8")
-        assert 0 < await client.ttl("guest:1.2.3.4:questions") <= 86400
-        await client.aclose()
-
-    asyncio.run(scenario())
+    async def save_question(self, chat_id: str, caller: object, question: str) -> int:
+        return 1
 
 
 class SpentManager:
@@ -35,9 +22,7 @@ class SpentManager:
 
     def __init__(self) -> None:
         self.addresses: list[str] = []
-
-    async def may_use_session(self, session_id: str, user_id: str | None) -> bool:
-        return True
+        self.chats = OwnChats()
 
     async def count_guest_question(self, address: str) -> bool:
         self.addresses.append(address)
@@ -52,7 +37,7 @@ def test_the_third_question_is_refused_before_memory_is_read(monkeypatch) -> Non
     monkeypatch.setattr(main, "memory_manager", manager)
 
     response = TestClient(main.app).post(
-        "/v1/chat/completions", json=CHAT_BODY, headers={"X-Client-IP": "1.2.3.4"}
+        "/v1/chat/completions", json=CHAT_BODY, headers={"X-Client-IP": "1.2.3.4", "X-Guest-Id": "guest_1"}
     )
 
     assert response.status_code == 429
@@ -78,7 +63,7 @@ def test_a_signed_in_user_is_not_counted(monkeypatch) -> None:
         ("post", "/v1/chat/completions"),
         ("get", "/sessions/s1"),
         ("delete", "/sessions/s1"),
-        ("post", "/sessions/s1/claim"),
+        ("get", "/chats"),
     ],
 )
 @pytest.mark.parametrize("headers", [{}, {"X-Internal-Key": "wrong"}])
@@ -110,21 +95,3 @@ def test_the_shared_key_check(configured, monkeypatch) -> None:
         return
     with pytest.raises(main.HTTPException):
         require_internal_key(request, x_internal_key="the-key")
-
-
-def test_every_checkpoint_key_expires(redis_url: str) -> None:
-    client = sync_redis.Redis.from_url(redis_url, decode_responses=True)
-    client.flushdb()
-
-    async def scenario() -> None:
-        async with open_checkpointer(redis_url) as saver:
-            await saver.asetup()
-            config = {"configurable": {"thread_id": "s1", "checkpoint_ns": ""}}
-            saved = await saver.aput(config, empty_checkpoint(), {}, {})
-            await saver.aput_writes(saved, [("channel", "value")], "task")
-
-    asyncio.run(scenario())
-
-    keys = [key for key in client.scan_iter("*") if ":s1:" in key]
-    assert keys
-    assert {key: client.ttl(key) for key in keys if client.ttl(key) <= 0} == {}

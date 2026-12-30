@@ -2,9 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useUser } from '@clerk/nextjs';
 import { ArrowLeft } from 'lucide-react';
-import { AppShell } from '@/components/ui/app-shell';
 import {
   applyTheme,
   readThemeMode,
@@ -12,6 +10,7 @@ import {
   type ThemeMode,
 } from '@/components/ui/theme-toggle';
 import { UserBadge } from '@/components/ui/user-badge';
+import { useSessionUser } from '@/lib/session-user';
 import { cn } from '@/lib/utils';
 
 const MODEL_KEY = 'synaptic-model';
@@ -59,9 +58,7 @@ const THEME_OPTIONS: { value: ThemeMode; label: string; swatch: string }[] = [
 ];
 
 function AccountDetails() {
-  const { isLoaded, user } = useUser();
-
-  if (!isLoaded) return <div className="h-14" />;
+  const user = useSessionUser();
 
   if (!user) {
     return (
@@ -77,12 +74,13 @@ function AccountDetails() {
     );
   }
 
-  const email = user.primaryEmailAddress?.emailAddress;
-  const name = user.fullName ?? user.username ?? email ?? 'Account';
-  const memberSince = user.createdAt?.toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
+  const { name, email } = user;
+  const memberSince =
+    user.createdAt &&
+    new Date(user.createdAt).toLocaleDateString('en-US', {
+      month: 'long',
+      year: 'numeric',
+    });
 
   return (
     <div className="flex items-center gap-4">
@@ -147,7 +145,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <AppShell sidebar={{ currentTitle: 'Settings' }}>
+    <>
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto max-w-2xl space-y-5 px-4 py-8">
           {/* The sidebar is hidden on small screens. */}
@@ -262,6 +260,6 @@ export default function ProfilePage() {
           </Card>
         </div>
       </main>
-    </AppShell>
+    </>
   );
 }

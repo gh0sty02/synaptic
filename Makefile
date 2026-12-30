@@ -2,9 +2,9 @@
 
 dev: up
 
-# Spin up only the infrastructure containers (postgres, redis)
+# Spin up only the infrastructure containers (postgres)
 infra:
-	docker compose up -d postgres redis
+	docker compose up -d postgres
 
 # Run only the backend
 backend:

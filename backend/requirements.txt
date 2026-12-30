@@ -13,7 +13,6 @@ langchain-openai>=0.2.0
 langchain-postgres>=0.0.12
 langchain-text-splitters>=0.3.0
 langgraph>=0.2.0
-langgraph-checkpoint-redis>=0.0.5
 
 # ── LLM / Embeddings ──────────────────────────────────────────────────────────
 openai>=1.0.0                  # OpenAI-compatible client for Unsloth Studio API
@@ -23,9 +22,6 @@ psycopg[binary]>=3.2.0         # async PostgreSQL driver (psycopg3)
 asyncpg>=0.29.0                # connection pool for session memory in main.py
 pgvector>=0.3.0                # pgvector Python type support
 sqlalchemy>=2.0.0
-
-# ── Redis ─────────────────────────────────────────────────────────────────────
-redis[hiredis]>=5.0.0
 
 # ── Retrieval ─────────────────────────────────────────────────────────────────
 sentence-transformers>=3.0.0   # reranker

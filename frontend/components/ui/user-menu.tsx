@@ -1,20 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { useClerk, useUser } from '@clerk/nextjs';
+import { useClerk } from '@clerk/nextjs';
 import { ChevronUp, LogIn, LogOut, UserRound } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
+import { useSessionUser } from '@/lib/session-user';
 import { UserBadge } from './user-badge';
 
 const itemClass =
   'flex h-8 cursor-pointer select-none items-center gap-2 rounded-lg px-2 text-[13px] text-foreground outline-none data-highlighted:bg-accent';
 
 export function UserMenu() {
-  const { isLoaded, user } = useUser();
+  const user = useSessionUser();
   const { signOut } = useClerk();
-
-  // Holds the space, so the sidebar does not jump when the account loads.
-  if (!isLoaded) return <div className="h-9" />;
 
   if (!user) {
     return (
@@ -30,8 +28,7 @@ export function UserMenu() {
     );
   }
 
-  const email = user.primaryEmailAddress?.emailAddress;
-  const name = user.fullName ?? user.username ?? email ?? 'Account';
+  const { name, email } = user;
 
   return (
     <DropdownMenu.Root>

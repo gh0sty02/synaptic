@@ -12,12 +12,14 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     services:
-      redis:
-        image: redis:8.4.0
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
         ports:
-          - 6379:6379
+          - 5432:5432
         options: >-
-          --health-cmd "redis-cli ping"
+          --health-cmd "pg_isready -U postgres"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -49,4 +51,4 @@ jobs:
         run: python -m pytest backend/tests
         env:
           PYTHONPATH: backend
-          TEST_REDIS_URL: redis://localhost:6379
+          TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/postgres

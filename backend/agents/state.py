@@ -23,7 +23,7 @@ class SynapticState(TypedDict):
     system_prompt: str
     short_term_memory: list[
         dict[str, Any]
-    ]  # last N turns from Redis (session:{id}:turns)
+    ]  # recent exchanges of this chat, from Postgres
     long_term_memory: list[dict[str, Any]]  # retrieved session summaries from pgvector
     retrieved_chunks: list[dict[str, Any]]  # RAG output per turn
     tool_results: list[dict[str, Any]]  # tool call outputs

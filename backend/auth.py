@@ -7,6 +7,7 @@ from typing import Any
 import jwt
 from fastapi import Depends, Header, HTTPException, Request
 
+from memory.chat_store import Caller
 from settings import AuthSettings
 
 BEARER_PREFIX = "Bearer "
@@ -98,3 +99,15 @@ def require_admin(request: Request, user_id: str | None = Depends(optional_user_
         raise _unauthorized()
     if user_id not in request.app.state.admin_user_ids:
         raise HTTPException(status_code=403, detail="Admins only")
+
+
+def identify_caller(
+    user_id: str | None = Depends(optional_user_id),
+    x_guest_id: str | None = Header(default=None),
+) -> Caller:
+    """The signed-in user, else the guest. Believed only behind the shared key."""
+    if user_id is not None:
+        return Caller(user_id=user_id)
+    if x_guest_id:
+        return Caller(guest_id=x_guest_id)
+    raise HTTPException(status_code=400, detail="Missing guest ID")

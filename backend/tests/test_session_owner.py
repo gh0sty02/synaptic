@@ -1,76 +1,8 @@
 import asyncio
-from collections.abc import Awaitable, Callable
 from typing import Any
 
 from memory.long_term import LongTermMemory
 from memory.manager import MemoryManager
-from memory.short_term import ShortTermMemory, connect_redis
-
-
-def with_memory(redis_url: str, scenario: Callable[[ShortTermMemory, Any], Awaitable[None]]):
-    async def run() -> None:
-        client = connect_redis(redis_url)
-        await client.flushdb()
-        try:
-            await scenario(ShortTermMemory(client), client)
-        finally:
-            await client.aclose()
-
-    asyncio.run(run())
-
-
-def test_a_guest_may_use_a_session_with_no_owner(redis_url: str) -> None:
-    async def scenario(memory: ShortTermMemory, client: Any) -> None:
-        assert await memory.may_use("s1", None)
-        assert not await client.exists("session:s1:meta")
-
-    with_memory(redis_url, scenario)
-
-
-def test_a_signed_in_user_claims_a_session_with_no_owner(redis_url: str) -> None:
-    async def scenario(memory: ShortTermMemory, client: Any) -> None:
-        await memory.append("s1", "human", "asked as a guest")
-
-        assert await memory.may_use("s1", "user_a")
-        assert await memory.may_use("s1", "user_a")
-        assert await client.hget("session:s1:meta", "owner") == "user_a"
-        assert 0 < await client.ttl("session:s1:meta") <= ShortTermMemory.TTL_SECONDS
-
-    with_memory(redis_url, scenario)
-
-
-def test_an_owned_session_is_closed_to_guests_and_other_users(redis_url: str) -> None:
-    async def scenario(memory: ShortTermMemory, client: Any) -> None:
-        await memory.may_use("s1", "user_a")
-
-        assert not await memory.may_use("s1", "user_b")
-        assert not await memory.may_use("s1", None)
-        assert await client.hget("session:s1:meta", "owner") == "user_a"
-
-    with_memory(redis_url, scenario)
-
-
-def test_two_claims_at_once_give_one_owner(redis_url: str) -> None:
-    async def scenario(memory: ShortTermMemory, client: Any) -> None:
-        results = await asyncio.gather(
-            memory.may_use("s1", "user_a"), memory.may_use("s1", "user_b")
-        )
-
-        assert sorted(results) == [False, True]
-
-    with_memory(redis_url, scenario)
-
-
-def test_a_new_turn_restarts_the_owner_timer(redis_url: str) -> None:
-    async def scenario(memory: ShortTermMemory, client: Any) -> None:
-        await memory.may_use("s1", "user_a")
-        await client.expire("session:s1:meta", 5)
-
-        await memory.append("s1", "human", "another question")
-
-        assert await client.ttl("session:s1:meta") > 5
-
-    with_memory(redis_url, scenario)
 
 
 class RecordingConnection:
@@ -118,30 +50,18 @@ def test_a_saved_summary_records_its_owner() -> None:
     assert args[:2] == ("s1", "user_a")
 
 
-class FakeShortTerm:
-    def __init__(self, turns: int) -> None:
-        self.turns = [{"role": "human", "content": "q"}] * (turns * 2)
-        self.deleted: list[str] = []
-
-    async def load(self, session_id: str) -> list[dict[str, Any]]:
-        return self.turns
-
-    async def get_all_for_archival(self, session_id: str) -> list[dict[str, Any]]:
-        return self.turns
-
-    async def delete(self, session_id: str) -> None:
-        self.deleted.append(session_id)
+class FakeChats:
+    async def history(self, chat_id: str) -> list[dict[str, str]]:
+        return [{"role": "human", "content": "q"}, {"role": "ai", "content": "a"}]
 
 
 class ForbiddenLongTerm:
     async def load(self, *args: Any) -> None:
         raise AssertionError("a guest must not reach long-term memory")
 
-    save_summary = load
-
 
 def test_a_guest_gets_recent_turns_and_no_long_term_memory() -> None:
-    manager = MemoryManager(FakeShortTerm(1), ForbiddenLongTerm(), llm=None)
+    manager = MemoryManager(FakeChats(), None, ForbiddenLongTerm())
 
     memory = asyncio.run(manager.load("s1", "question", None))
 
@@ -149,10 +69,14 @@ def test_a_guest_gets_recent_turns_and_no_long_term_memory() -> None:
     assert memory["long_term_memory"] == []
 
 
-def test_a_guest_chat_is_deleted_and_never_summarised() -> None:
-    short_term = FakeShortTerm(MemoryManager.MIN_TURNS_TO_SUMMARISE)
-    manager = MemoryManager(short_term, ForbiddenLongTerm(), llm=None)
+def test_the_oldest_exchanges_are_dropped_to_fit_the_token_budget() -> None:
+    class LongChats:
+        async def history(self, chat_id: str) -> list[dict[str, str]]:
+            return [{"role": "human", "content": f"turn{n} " + "word " * 400} for n in range(20)]
 
-    asyncio.run(manager.archive_session("s1", None))
+    manager = MemoryManager(LongChats(), None, ForbiddenLongTerm())
 
-    assert short_term.deleted == ["s1"]
+    kept = asyncio.run(manager.load("s1", "question", None))["short_term_memory"]
+
+    assert 0 < len(kept) < 20
+    assert kept[-1]["content"].startswith("turn19")

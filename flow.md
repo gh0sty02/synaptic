@@ -21,18 +21,18 @@ Historical phase prose does not override present code.
 
 ### Phase 3.2: chats in Postgres, chat URLs, no Redis (D-047)
 
-Status: design accepted on 2026-12-30, not built. The comprehension questions passed on 2026-12-30.
+Status: built on `feat/chat-history`. `ChatStore` holds chats and messages, the question is saved before the model runs, and each answer is saved as complete, stopped, failed or withdrawn. The pages are server rendered: `frontend/app/(shell)/layout.tsx` fetches the user and the chat list, `app/(shell)/chat/[id]/page.tsx` fetches the messages and answers a missing or foreign chat with 404, and the browser only refetches the list after a send or a delete. `frontend/proxy.ts` sets the guest cookie, and any signed-in request moves that browser's guest chats to the account (`main.py:current_caller`), which replaced the claim endpoint. Expired guest chats are deleted hourly. Redis and the LangGraph checkpointer are removed: the guest question count is in the `guest_questions` table (`memory/guest_limit.py`), expired counts are deleted by the same hourly sweep, and the graph is compiled without a checkpointer. `add_chats.sql` ran on the local database on 2026-12-30. Checked in a browser as a guest with greetings: URL, sidebar, switching, reload, Back and Forward, delete, not found and phone width. Not yet checked with a signed-in account after the server rendering change.
 
 ```mermaid
 flowchart TD
-    B["/chat/{id} (planned)"] --> N["Next.js: Clerk token, or guest cookie (planned)"]
+    B["/chat/{id}, rendered on the server"] --> N["Next.js: Clerk token, or guest cookie"]
     N --> A["FastAPI: who is calling"]
-    A --> O{"owner of chat in Postgres (planned)"}
+    A --> O{"owner of chat in Postgres"}
     O -- "someone else" --> X["Chat not found"]
-    O -- "caller, or new chat" --> Q["save question (planned)"]
-    Q --> H["load recent complete turns from Postgres (planned)"]
+    O -- "caller, or new chat" --> Q["save question"]
+    Q --> H["load recent complete turns from Postgres"]
     H --> G["graph run, answer streams"]
-    G --> S["check a stopped answer, then save with status and sources (planned)"]
+    G --> S["check a stopped answer, then save with status and sources"]
 ```
 
 ### Phase 6: Clerk sign-in and session owners (D-045, D-046)
@@ -43,16 +43,16 @@ Planned request path, not current behavior:
 
 ```mermaid
 flowchart TD
-    B["Browser chat window<br/>session ID kept in sessionStorage (planned)"] --> R["frontend/app/api/chat/route.ts<br/>auth().getToken() (planned)"]
-    R -- "Bearer token if signed in (planned)" --> V["backend/auth.py<br/>check RS256, exp, nbf, azp (planned)"]
+    B["Browser chat window<br/>session ID kept in sessionStorage"] --> R["frontend/app/api/chat/route.ts<br/>auth().getToken()"]
+    R -- "Bearer token if signed in (planned)" --> V["backend/auth.py<br/>check RS256, exp, nbf, azp"]
     V -- "bad token" --> E401["401"]
-    V -- "no token: guest" --> O["owner check on session:{id}:meta (planned)"]
+    V -- "no token: guest" --> O["owner check on session:{id}:meta"]
     V -- "valid: user_id = sub" --> O
     O -- "owned by someone else" --> E403["403"]
-    O -- "no owner + signed in" --> C["HSETNX owner = user_id (planned)"]
+    O -- "no owner + signed in" --> C["HSETNX owner = user_id"]
     C --> G["graph run as today"]
     O -- "allowed" --> G
-    G --> M["MemoryManager.load<br/>long-term recall filtered by user_id, skipped for guests (planned)"]
+    G --> M["MemoryManager.load<br/>long-term recall filtered by user_id, skipped for guests"]
 ```
 
 - Sign-in redirect: the chat window reads the session ID back from `sessionStorage`, calls `POST /sessions/{id}/claim`, and redraws the chat from `GET /sessions/{id}`.

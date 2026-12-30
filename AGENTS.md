@@ -88,7 +88,7 @@ Before any task, load every applicable skill. Skill invocation is not optional �
 | Add or modify a LangGraph node                        | `ai-engineer`, `tdd`                            |
 | Modify the RAG pipeline (chain, retriever, reranker)  | `ai-engineer`, `tdd`                            |
 | Add or change a FastAPI endpoint                      | `api-design`, `tdd`                             |
-| Modify memory system (Redis, pgvector, MemoryManager) | `ai-engineer`, `tdd`                            |
+| Modify memory system (Postgres, pgvector, MemoryManager) | `ai-engineer`, `tdd`                            |
 | Debug a broken node, failing retrieval, or bad intent | `diagnose`                                      |
 | Improve or analyse architecture                       | `architecture`, `improve-codebase-architecture` |
 | Plan a refactor                                       | `request-refactor-plan`                         |
@@ -173,11 +173,11 @@ All agents use the **same model**: `unsloth/gemma-4-E4B-it` via Unsloth Studio's
 | Layer               | Technology                                                                                                     |
 | ------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Backend             | FastAPI (Python 3.11+), async, SSE via `StreamingResponse`                                                     |
-| Agent orchestration | LangGraph 0.2+ — stateful graph, typed state, AsyncRedisSaver checkpointing                                    |
+| Agent orchestration | LangGraph 0.2+ — stateful graph, typed state, no checkpointer                                    |
 | LLM                 | Gemma 4 E4B (Q5_K_M) via Unsloth Studio — `ChatOpenAI` client, env: `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` |
 | Embeddings          | `nomic-embed-text` (HuggingFace, local) — 768-dim, `HuggingFaceEmbeddings`                                     |
 | Vector DB           | pgvector on PostgreSQL 16 — HNSW index, cosine similarity                                                      |
-| Short-term memory   | Redis 7 — `session:{id}:turns` list, TTL 24 h, max 10 turns                                                    |
+| Short-term memory   | Postgres `chats` and `messages` tables                                                    |
 | Long-term memory    | pgvector `memory_summaries` table — embedded session summaries                                                 |
 | Sparse retrieval    | `rank-bm25` — in-memory, rebuilt on startup                                                                    |
 | Reranker            | `bge-reranker-base` (sentence-transformers cross-encoder, CPU)                                                 |
@@ -272,7 +272,7 @@ Every node records its latency in `latency_ms`. LLM calls must flow through the 
 - `append_turn(session_id, human_msg, ai_msg)` — called after each turn
 - `archive_session(session_id)` — summarises and clears; only runs if ≥ 5 turns
 
-Redis key structure: `session:{session_id}:turns` (list of JSON turn dicts).
+Recent turns are read from the `messages` table.
 
 ### 8. Test-Driven Development
 
@@ -298,11 +298,10 @@ Index: HNSW cosine on `embedding`, GIN on `tags`.
 
 Columns: `id`, `session_id`, `summary`, `embedding` (768-dim), `turn_count`, `created_at`, `relevance_score` (pruned < 0.1).
 
-### Redis Keys
+### Postgres chat tables
 
-- `session:{session_id}:turns` — list of JSON turn objects, TTL 24 h, max 10 turns
-- `cache:{sha256(system_prompt+query_embedding_hex)}` — prompt cache, TTL 1 h
-- `checkpoint:{thread_id}:{checkpoint_id}` — managed by LangGraph AsyncRedisSaver
+- `chats` and `messages`: one row per chat and per message; the model reads complete and stopped messages
+- `guest_questions`: guest question count per client address, 24 h window
 
 ---
 
@@ -329,11 +328,11 @@ Use these terms exactly. Do not drift to generic alternatives.
 | `rag_agent`         | The node that invokes `RagChain` and populates retrieved chunks                 |
 | `memory_node`       | The node that handles explicit memory read/write requests                       |
 | `orchestrator_node` | The node that merges results for multi-intent queries                           |
-| `MemoryManager`     | The single interface to both short-term (Redis) and long-term (pgvector) memory |
+| `MemoryManager`     | The single interface to both short-term (chat history) and long-term (pgvector) memory |
 | `RagChain`          | The LCEL chain in `chain/rag_chain.py` — hybrid search + rerank + generate      |
 | `retrieved_chunks`  | The list of `{content, source, score, metadata}` dicts from RAG                 |
 | `citations`         | The `[{title, relevance_score}]` list derived from retrieved chunks             |
-| `session_id`        | The UUID that keys Redis turns and LangGraph checkpoints                        |
+| `session_id`        | The UUID that identifies a chat                        |
 | `trace_id`          | The Langfuse trace ID derived from `session_id`                                 |
 
 ---
@@ -347,7 +346,6 @@ Required at runtime (set in `.env` or Docker Compose):
 | `LLM_MODEL`                 | Model name passed to `ChatOpenAI`                           |
 | `LLM_BASE_URL`              | Unsloth Studio OpenAI-compatible base URL                   |
 | `LLM_API_KEY`               | API key for LLM endpoint                                    |
-| `REDIS_URL`                 | Redis connection string (default: `redis://localhost:6379`) |
 | `POSTGRES_URL` / `CONN_STR` | pgvector connection string                                  |
 | `LANGFUSE_HOST`             | Langfuse self-hosted URL                                    |
 | `LANGFUSE_PUBLIC_KEY`       | Langfuse auth                                               |
