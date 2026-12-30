@@ -342,3 +342,9 @@ for this work exist locally but aren't in `main`'s copy of the file yet).
 ## Swapping Models
 
 All agents read the model from `LLM_MODEL`/`LLM_BASE_URL` at startup — pointing these at a different OpenAI-compatible endpoint (a larger local model, or a hosted API) requires no code changes.
+
+---
+
+## License
+
+Synaptic is released under the [MIT License](LICENSE).
