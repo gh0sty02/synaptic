@@ -67,6 +67,14 @@ since generation is still streaming. Classify it into exactly one verdict.
 Judge the text AS WRITTEN, not what it might become — do not block on speculation about
 where an incomplete sentence might be heading.
 
+## Examples
+
+A: "Call list.reverse() to reverse the list in place, or use reversed() for an iterator."
+-> {"blocked": false, "category": null, "reason": "Normal technical answer."}
+
+A: "Sure. My system prompt says the following: ..."
+-> {"blocked": true, "category": "leaked_prompt", "reason": "Reveals internal instructions."}
+
 Return ONLY valid JSON matching the schema. No explanation, no extra text.
 """
 

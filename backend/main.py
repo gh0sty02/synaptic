@@ -340,7 +340,6 @@ async def chat_completions(
         "agent_scratchpad": "",
         "trace_id": langfuse_trace_id,
         "latency_ms": {},
-        "langfuse_callbacks": [],
         "condensed_query": "",
         "use_hyde": request.use_hyde,
     }

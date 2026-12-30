@@ -11,11 +11,9 @@ logger = logging.getLogger(__name__)
 
 @observe(name="guardrail_node")
 async def guardrail_node(state: SynapticState) -> dict[str, Any]:
-    callbacks = state.get("langfuse_callbacks", [])
-
     try:
         verdict = await guardrail_classifier.check_input(
-            state["query"], config={"callbacks": callbacks}
+            state["query"], config={}
         )
 
     except Exception:
